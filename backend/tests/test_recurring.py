@@ -157,3 +157,69 @@ def test_recurring_tenant_isolation(api_client, tenant, other_tenant):
         tenant=other_tenant, client_id=cid, frequency="monthly", next_run_date=date.today()
     )
     assert api_client.get(f"/api/v1/recurring/{tpl.id}").status_code == 404
+
+
+def test_recurring_stale_form_does_not_rewind_schedule(api_client, tenant):
+    cid = post_json(api_client, "/api/v1/clients", {"name": "K"}).json()["id"]
+    loaded = post_json(api_client, "/api/v1/recurring", _tpl_payload(cid)).json()
+    generate_recurring_invoices()
+    advanced = RecurringTemplate.objects.get().next_run_date
+    assert advanced > date.today()
+
+    payload = _tpl_payload(cid, notes="Nauja pastaba", loaded_next_run_date=loaded["next_run_date"])
+    payload["next_run_date"] = loaded["next_run_date"]
+    resp = api_client.put(
+        f"/api/v1/recurring/{loaded['id']}", payload, content_type="application/json"
+    )
+    assert resp.status_code == 200
+    tpl = RecurringTemplate.objects.get()
+    assert tpl.next_run_date == advanced
+    assert tpl.notes == "Nauja pastaba"
+    assert generate_recurring_invoices()["created"] == 0
+
+
+def test_recurring_end_date_enforced_before_issuing(api_client, tenant, monkeypatch):
+    sent = []
+    monkeypatch.setattr("apps.invoicing.tasks.queue_invoice_email", lambda inv, to: sent.append(to))
+    cid = post_json(api_client, "/api/v1/clients", {"name": "K", "email": "k@x.lt"}).json()["id"]
+    yesterday = str(date.today() - timedelta(days=1))
+    post_json(
+        api_client,
+        "/api/v1/recurring",
+        _tpl_payload(cid, next_run_date=yesterday, end_date=yesterday, auto_send=True),
+    )
+    assert generate_recurring_invoices()["created"] == 0
+    assert Invoice.objects.count() == 0
+    assert sent == []
+    assert RecurringTemplate.objects.get().active is False
+
+
+def test_recurring_pause_and_series_delete_guard(api_client, tenant):
+    cid = post_json(api_client, "/api/v1/clients", {"name": "K"}).json()["id"]
+    api_client.get("/api/v1/invoice-series")
+    sid = post_json(api_client, "/api/v1/invoice-series", {"code": "AB"}).json()["id"]
+    tid = post_json(api_client, "/api/v1/recurring", _tpl_payload(cid, series="AB")).json()["id"]
+    assert api_client.delete(f"/api/v1/invoice-series/{sid}").status_code == 400
+
+    resp = post_json(api_client, f"/api/v1/recurring/{tid}/active", {"active": False})
+    assert resp.status_code == 200
+    assert resp.json()["active"] is False
+    assert api_client.delete(f"/api/v1/invoice-series/{sid}").status_code == 204
+
+
+def test_recurring_completed_template_allows_unrelated_edit(api_client, tenant):
+    cid = post_json(api_client, "/api/v1/clients", {"name": "K"}).json()["id"]
+    today = str(date.today())
+    tid = post_json(api_client, "/api/v1/recurring", _tpl_payload(cid, end_date=today)).json()["id"]
+    generate_recurring_invoices()
+    tpl = RecurringTemplate.objects.get()
+    assert tpl.active is False and tpl.next_run_date > tpl.end_date
+
+    payload = _tpl_payload(
+        cid, next_run_date=str(tpl.next_run_date), end_date=today, active=False, notes="x"
+    )
+    resp = api_client.put(f"/api/v1/recurring/{tid}", payload, content_type="application/json")
+    assert resp.status_code == 200
+    payload["active"] = True
+    resp = api_client.put(f"/api/v1/recurring/{tid}", payload, content_type="application/json")
+    assert resp.status_code == 400

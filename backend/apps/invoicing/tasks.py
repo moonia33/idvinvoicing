@@ -28,7 +28,18 @@ def generate_recurring_invoices() -> dict:
     )
 
     for tpl in templates:
+        if tpl.end_date and today > tpl.end_date:
+            tpl.active = False
+            tpl.save(update_fields=["active"])
+            continue
         with transaction.atomic():
+            tpl = (
+                RecurringTemplate.objects.select_for_update()
+                .select_related("client")
+                .get(pk=tpl.pk)
+            )
+            if not tpl.active or tpl.next_run_date > today:
+                continue
             invoice = Invoice.objects.create(
                 tenant=tpl.tenant,
                 client=tpl.client,

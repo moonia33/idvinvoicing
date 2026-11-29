@@ -27,6 +27,7 @@ from apps.invoicing.schemas import (
     IssueIn,
     PaymentIn,
     PaymentOut,
+    RecurringActiveIn,
     RecurringIn,
     RecurringOut,
     SendIn,
@@ -225,6 +226,10 @@ def delete_invoice_series(request, series_id: int):
     s = get_object_or_404(InvoiceSeries, id=series_id, tenant=tenant)
     if s.is_default:
         raise HttpError(400, "Numatytosios serijos ištrinti negalima")
+    if tenant.recurring_templates.filter(active=True, series=s.code).exists():
+        raise HttpError(
+            400, "Seriją naudoja aktyvūs pasikartojantys šablonai – pirma pakeiskite jų seriją"
+        )
     s.delete()
     return Status(204, None)
 
@@ -516,7 +521,7 @@ def _recurring_fields(tenant: Tenant, data: RecurringIn) -> dict:
         raise HttpError(400, "Šablonas turi turėti bent vieną eilutę")
     if any(not line.description.strip() for line in data.lines):
         raise HttpError(400, "Kiekviena eilutė turi turėti aprašymą")
-    if data.end_date and data.end_date < data.next_run_date:
+    if data.active and data.end_date and data.end_date < data.next_run_date:
         raise HttpError(400, "Pabaigos data negali būti ankstesnė už kitą vykdymą")
     email_to = data.email_to.strip()
     if email_to:
@@ -528,7 +533,7 @@ def _recurring_fields(tenant: Tenant, data: RecurringIn) -> dict:
     series = data.series.strip() or default_series
     if series != default_series:
         _check_series(tenant, series)
-    fields = data.model_dump(exclude={"client_id", "lines"})
+    fields = data.model_dump(exclude={"client_id", "lines", "loaded_next_run_date"})
     fields.update(series=series, email_to=email_to)
     return fields
 
@@ -561,12 +566,24 @@ def update_recurring(request, template_id: int, data: RecurringIn):
     tpl = get_object_or_404(RecurringTemplate, id=template_id, tenant=tenant)
     client = get_client(tenant, data.client_id)
     fields = _recurring_fields(tenant, data)
+    if data.loaded_next_run_date and data.next_run_date == data.loaded_next_run_date:
+        # Data nekeista formoje – neperrašome generatoriaus jau paslinktos datos.
+        fields.pop("next_run_date")
     with transaction.atomic():
+        tpl = RecurringTemplate.objects.select_for_update().get(id=tpl.id)
         tpl.client = client
         for key, value in fields.items():
             setattr(tpl, key, value)
         tpl.save()
         _save_recurring_lines(tpl, data)
+    return tpl
+
+
+@router.post("/recurring/{template_id}/active", response=RecurringOut)
+def set_recurring_active(request, template_id: int, data: RecurringActiveIn):
+    tpl = get_object_or_404(RecurringTemplate, id=template_id, tenant=current_tenant(request))
+    tpl.active = data.active
+    tpl.save(update_fields=["active"])
     return tpl
 
 

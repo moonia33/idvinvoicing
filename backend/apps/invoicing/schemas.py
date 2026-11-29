@@ -124,6 +124,11 @@ class RecurringIn(Schema):
     email_to: str = ""
     notes: str = ""
     lines: list[InvoiceLineIn]
+    loaded_next_run_date: date | None = None
+
+
+class RecurringActiveIn(Schema):
+    active: bool
 
 
 class RecurringOut(Schema):

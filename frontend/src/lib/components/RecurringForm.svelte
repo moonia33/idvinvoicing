@@ -49,6 +49,7 @@
 	});
 	let lines = $state<EditorLine[]>([emptyLine()]);
 	let sourceNumber = $state('');
+	let loadedNextRun = $state<string | null>(null);
 	let loaded = $state(false);
 	let error = $state('');
 	let saving = $state(false);
@@ -78,6 +79,7 @@
 					email_to: t.email_to,
 					notes: t.notes
 				};
+				loadedNextRun = t.next_run_date;
 				lines = toEditorLines(t.lines, services);
 			} else if (fromInvoiceId) {
 				const inv = await api<Invoice>(`/invoices/${fromInvoiceId}`);
@@ -112,9 +114,10 @@
 			due_days: Number(form.due_days || 0),
 			active: form.active,
 			auto_send: form.auto_send,
-			email_to: form.auto_send ? form.email_to : '',
+			email_to: form.email_to,
 			notes: form.notes,
-			lines: toLinePayload(lines)
+			lines: toLinePayload(lines),
+			loaded_next_run_date: loadedNextRun
 		};
 		try {
 			await api(templateId ? `/recurring/${templateId}` : '/recurring', {
@@ -195,7 +198,11 @@
 					</div>
 					<div class="space-y-1.5">
 						<Label>Kartoti iki</Label>
-						<Input type="date" bind:value={form.end_date} min={form.next_run_date} />
+						<Input
+							type="date"
+							bind:value={form.end_date}
+							min={form.active ? form.next_run_date : undefined}
+						/>
 					</div>
 					<div class="space-y-1.5">
 						<Label>Apmokėti per (d.)</Label>

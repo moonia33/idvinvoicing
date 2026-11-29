@@ -18,27 +18,7 @@
 	onMount(load);
 
 	async function toggle(t: RecurringTemplate) {
-		await api(`/recurring/${t.id}`, {
-			method: 'PUT',
-			body: {
-				client_id: t.client.id,
-				series: t.series,
-				frequency: t.frequency,
-				next_run_date: t.next_run_date,
-				end_date: t.end_date,
-				due_days: t.due_days,
-				active: !t.active,
-				auto_send: t.auto_send,
-				email_to: t.email_to,
-				notes: t.notes,
-				lines: t.lines.map((l) => ({
-					description: l.description,
-					quantity: l.quantity,
-					unit: l.unit,
-					unit_price: l.unit_price
-				}))
-			}
-		});
+		await api(`/recurring/${t.id}/active`, { method: 'POST', body: { active: !t.active } });
 		await load();
 	}
 
