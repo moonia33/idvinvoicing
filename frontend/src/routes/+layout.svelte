@@ -123,7 +123,7 @@
 		<aside
 			id="app-nav"
 			class={cn(
-				'fixed inset-y-0 left-0 z-50 flex w-64 flex-col overflow-y-auto border-r bg-background transition-transform duration-200 md:sticky md:top-0 md:h-screen md:w-60 md:translate-x-0 md:bg-muted/30',
+				'fixed inset-y-0 left-0 z-50 flex w-64 flex-col overflow-x-hidden overflow-y-auto border-r bg-background transition-transform duration-200 md:sticky md:top-0 md:h-screen md:w-60 md:translate-x-0 md:bg-muted/30',
 				navOpen ? 'translate-x-0' : '-translate-x-full'
 			)}
 		>
