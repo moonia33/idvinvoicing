@@ -114,7 +114,7 @@
 			due_days: Number(form.due_days || 0),
 			active: form.active,
 			auto_send: form.auto_send,
-			email_to: form.auto_send ? form.email_to : '',
+			email_to: form.email_to,
 			notes: form.notes,
 			lines: toLinePayload(lines),
 			loaded_next_run_date: loadedNextRun

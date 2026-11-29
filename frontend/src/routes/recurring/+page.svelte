@@ -11,6 +11,7 @@
 	import { Pencil, Trash2 } from '@lucide/svelte';
 
 	let templates = $state<RecurringTemplate[]>([]);
+	let error = $state('');
 	async function load() {
 		templates = await api<RecurringTemplate[]>('/recurring');
 	}
@@ -18,7 +19,12 @@
 	onMount(load);
 
 	async function toggle(t: RecurringTemplate) {
-		await api(`/recurring/${t.id}/active`, { method: 'POST', body: { active: !t.active } });
+		error = '';
+		try {
+			await api(`/recurring/${t.id}/active`, { method: 'POST', body: { active: !t.active } });
+		} catch (e) {
+			error = e instanceof Error ? e.message : 'Nepavyko pakeisti būsenos';
+		}
 		await load();
 	}
 
@@ -33,6 +39,8 @@
 	<h1 class="text-2xl font-semibold">Pasikartojančios sąskaitos</h1>
 	<Button href={resolve('/recurring/new')}>Naujas šablonas</Button>
 </div>
+
+{#if error}<p class="mb-4 text-sm text-destructive">{error}</p>{/if}
 
 <Card.Root>
 	<Table.Root>
