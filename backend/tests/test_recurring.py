@@ -132,7 +132,12 @@ def test_recurring_validation(api_client, tenant):
     assert post_json(api_client, url, _tpl_payload(cid, lines=[])).status_code == 400
     blank = [{"description": " ", "unit_price": "1.00"}]
     assert post_json(api_client, url, _tpl_payload(cid, lines=blank)).status_code == 400
-    assert post_json(api_client, url, _tpl_payload(cid, email_to="ne-pastas")).status_code == 400
+    assert (
+        post_json(
+            api_client, url, _tpl_payload(cid, email_to="ne-pastas", auto_send=True)
+        ).status_code
+        == 400
+    )
     assert post_json(api_client, url, _tpl_payload(cid, series="XX")).status_code == 400
     past_end = str(date.today() - timedelta(days=1))
     assert post_json(api_client, url, _tpl_payload(cid, end_date=past_end)).status_code == 400
@@ -223,3 +228,37 @@ def test_recurring_completed_template_allows_unrelated_edit(api_client, tenant):
     payload["active"] = True
     resp = api_client.put(f"/api/v1/recurring/{tid}", payload, content_type="application/json")
     assert resp.status_code == 400
+
+
+def test_recurring_email_validated_only_with_auto_send(api_client, tenant):
+    cid = post_json(api_client, "/api/v1/clients", {"name": "K"}).json()["id"]
+    resp = post_json(api_client, "/api/v1/recurring", _tpl_payload(cid, email_to="ne-pastas"))
+    assert resp.status_code == 201
+    assert RecurringTemplate.objects.get().email_to == ""
+
+
+def test_recurring_cannot_reactivate_completed_template(api_client, tenant):
+    cid = post_json(api_client, "/api/v1/clients", {"name": "K"}).json()["id"]
+    today = str(date.today())
+    tid = post_json(api_client, "/api/v1/recurring", _tpl_payload(cid, end_date=today)).json()["id"]
+    generate_recurring_invoices()
+    resp = post_json(api_client, f"/api/v1/recurring/{tid}/active", {"active": True})
+    assert resp.status_code == 400
+    assert RecurringTemplate.objects.get().active is False
+
+
+def test_recurring_update_checks_effective_next_run_date(api_client, tenant):
+    cid = post_json(api_client, "/api/v1/clients", {"name": "K"}).json()["id"]
+    today = date.today()
+    tid = post_json(api_client, "/api/v1/recurring", _tpl_payload(cid)).json()["id"]
+    advanced = today + timedelta(days=40)
+    RecurringTemplate.objects.filter(id=tid).update(next_run_date=advanced)
+    payload = _tpl_payload(
+        cid,
+        next_run_date=str(today),
+        loaded_next_run_date=str(today),
+        end_date=str(today + timedelta(days=10)),
+    )
+    resp = api_client.put(f"/api/v1/recurring/{tid}", payload, content_type="application/json")
+    assert resp.status_code == 400
+    assert RecurringTemplate.objects.get().end_date is None

@@ -516,19 +516,24 @@ def list_recurring(request):
     )
 
 
+def _check_recurring_schedule(active: bool, next_run_date, end_date) -> None:
+    if active and end_date and end_date < next_run_date:
+        raise HttpError(400, "Pabaigos data negali būti ankstesnė už kitą vykdymą")
+
+
 def _recurring_fields(tenant: Tenant, data: RecurringIn) -> dict:
     if not data.lines:
         raise HttpError(400, "Šablonas turi turėti bent vieną eilutę")
     if any(not line.description.strip() for line in data.lines):
         raise HttpError(400, "Kiekviena eilutė turi turėti aprašymą")
-    if data.active and data.end_date and data.end_date < data.next_run_date:
-        raise HttpError(400, "Pabaigos data negali būti ankstesnė už kitą vykdymą")
     email_to = data.email_to.strip()
     if email_to:
         try:
             validate_email(email_to)
         except ValidationError:
-            raise HttpError(400, "Neteisingas gavėjo el. paštas") from None
+            if data.auto_send:
+                raise HttpError(400, "Neteisingas gavėjo el. paštas") from None
+            email_to = ""
     default_series = _default_series_code(tenant)
     series = data.series.strip() or default_series
     if series != default_series:
@@ -549,6 +554,7 @@ def create_recurring(request, data: RecurringIn):
     tenant = current_tenant(request)
     client = get_client(tenant, data.client_id)
     fields = _recurring_fields(tenant, data)
+    _check_recurring_schedule(data.active, data.next_run_date, data.end_date)
     with transaction.atomic():
         tpl = RecurringTemplate.objects.create(tenant=tenant, client=client, **fields)
         _save_recurring_lines(tpl, data)
@@ -571,6 +577,9 @@ def update_recurring(request, template_id: int, data: RecurringIn):
         fields.pop("next_run_date")
     with transaction.atomic():
         tpl = RecurringTemplate.objects.select_for_update().get(id=tpl.id)
+        _check_recurring_schedule(
+            data.active, fields.get("next_run_date", tpl.next_run_date), data.end_date
+        )
         tpl.client = client
         for key, value in fields.items():
             setattr(tpl, key, value)
@@ -582,6 +591,7 @@ def update_recurring(request, template_id: int, data: RecurringIn):
 @router.post("/recurring/{template_id}/active", response=RecurringOut)
 def set_recurring_active(request, template_id: int, data: RecurringActiveIn):
     tpl = get_object_or_404(RecurringTemplate, id=template_id, tenant=current_tenant(request))
+    _check_recurring_schedule(data.active, tpl.next_run_date, tpl.end_date)
     tpl.active = data.active
     tpl.save(update_fields=["active"])
     return tpl
