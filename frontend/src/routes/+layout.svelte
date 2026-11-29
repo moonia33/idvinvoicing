@@ -60,7 +60,7 @@
 	const PUBLIC_PATHS = ['/login', '/select-tenant'];
 
 	let navOpen = $state(false);
-	const mobile = new MediaQuery('max-width: 767.98px');
+	const mobile = new MediaQuery('width < 48rem');
 	$effect(() => {
 		void page.url.pathname;
 		navOpen = false;
