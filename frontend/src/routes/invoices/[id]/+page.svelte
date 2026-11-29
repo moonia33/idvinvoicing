@@ -385,8 +385,15 @@
 			</div>
 			<div class="space-y-2">
 				{#each editForm.lines as line, i (i)}
-					<div class="grid grid-cols-[1fr_70px_70px_100px_36px] gap-2">
-						<Input bind:value={line.description} placeholder="Aprašymas" required />
+					<div
+						class="grid grid-cols-[1fr_1fr_1fr_36px] gap-2 border-b pb-2 sm:grid-cols-[1fr_70px_70px_100px_36px] sm:border-0 sm:pb-0"
+					>
+						<Input
+							class="col-span-4 sm:col-span-1"
+							bind:value={line.description}
+							placeholder="Aprašymas"
+							required
+						/>
 						<Input type="number" step="0.001" min="0.001" bind:value={line.quantity} required />
 						<Input bind:value={line.unit} />
 						<Input type="number" step="0.01" min="0" bind:value={line.unit_price} required />
