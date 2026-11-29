@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { MediaQuery } from 'svelte/reactivity';
 	import favicon from '#lib/assets/favicon.svg';
 	import { auth } from '#lib/auth.svelte';
 	import { cn } from '#lib/utils.js';
@@ -59,6 +60,7 @@
 	const PUBLIC_PATHS = ['/login', '/select-tenant'];
 
 	let navOpen = $state(false);
+	const mobile = new MediaQuery('max-width: 767.98px');
 	$effect(() => {
 		void page.url.pathname;
 		navOpen = false;
@@ -83,6 +85,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={(e) => e.key === 'Escape' && (navOpen = false)} />
+
 <svelte:head>
 	<link rel="icon" href={favicon} />
 	<title>IDV Apskaita</title>
@@ -95,6 +99,7 @@
 {:else}
 	<div class="flex min-h-screen">
 		<header
+			inert={navOpen}
 			class="fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-3 md:hidden"
 		>
 			<Button
@@ -122,6 +127,7 @@
 		{/if}
 		<aside
 			id="app-nav"
+			inert={mobile.current && !navOpen}
 			class={cn(
 				'fixed inset-y-0 left-0 z-50 flex w-64 flex-col overflow-x-hidden overflow-y-auto border-r bg-background transition-transform duration-200 md:sticky md:top-0 md:h-screen md:w-60 md:translate-x-0 md:bg-muted/30',
 				navOpen ? 'translate-x-0' : '-translate-x-full'
@@ -182,6 +188,8 @@
 				</Button>
 			</div>
 		</aside>
-		<main class="min-w-0 flex-1 p-4 pt-18 md:p-6">{@render children()}</main>
+		<main inert={mobile.current && navOpen} class="min-w-0 flex-1 p-4 pt-18 md:p-6">
+			{@render children()}
+		</main>
 	</div>
 {/if}
