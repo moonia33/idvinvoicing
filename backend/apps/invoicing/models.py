@@ -205,6 +205,7 @@ class RecurringTemplate(models.Model):
     next_run_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)
     active = models.BooleanField(default=True)
+    due_days = models.PositiveSmallIntegerField("Apmokėti per (d.)", default=14)
     auto_send = models.BooleanField(default=False)
     email_to = models.EmailField(blank=True)
     notes = models.TextField(blank=True)
@@ -212,6 +213,10 @@ class RecurringTemplate(models.Model):
 
     class Meta:
         ordering = ["next_run_date"]
+
+    @property
+    def total(self) -> Decimal:
+        return sum((line.total for line in self.lines.all()), Decimal("0.00"))
 
     def __str__(self):
         return f"{self.client} – {self.get_frequency_display()}"

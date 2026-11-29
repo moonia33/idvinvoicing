@@ -257,10 +257,12 @@ export interface RecurringTemplate {
 	frequency: 'monthly' | 'quarterly' | 'yearly';
 	next_run_date: string;
 	end_date: string | null;
+	due_days: number;
 	active: boolean;
 	auto_send: boolean;
 	email_to: string;
 	notes: string;
+	total: string;
 	lines: InvoiceLine[];
 }
 

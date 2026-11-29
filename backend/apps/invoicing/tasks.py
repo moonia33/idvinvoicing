@@ -34,7 +34,7 @@ def generate_recurring_invoices() -> dict:
                 client=tpl.client,
                 series=tpl.series,
                 notes=tpl.notes,
-                due_date=today + timedelta(days=14),
+                due_date=today + timedelta(days=tpl.due_days),
             )
             for line in tpl.lines.all():
                 invoice.lines.create(

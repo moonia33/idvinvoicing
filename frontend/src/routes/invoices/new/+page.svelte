@@ -4,7 +4,9 @@
 	import { resolve } from '$app/paths';
 	import { api } from '#lib/api';
 	import type { Contact, Invoice, InvoiceSeries, Service } from '#lib/types';
-	import { fmtEur, UNITS } from '#lib/format';
+	import { fmtEur } from '#lib/format';
+	import { emptyLine, linesTotal, toLinePayload, type EditorLine } from '#lib/recurring';
+	import LineEditor from '#lib/components/LineEditor.svelte';
 	import { Button } from '#lib/components/ui/button';
 	import { Input } from '#lib/components/ui/input';
 	import { Label } from '#lib/components/ui/label';
@@ -12,22 +14,7 @@
 	import * as Select from '#lib/components/ui/select';
 	import * as Dialog from '#lib/components/ui/dialog';
 	import { Textarea } from '#lib/components/ui/textarea';
-	import { Plus, Trash2 } from '@lucide/svelte';
-
-	type Line = {
-		description: string;
-		quantity: string;
-		unit: string;
-		unit_price: string;
-		service_id: string;
-	};
-	const emptyLine = (): Line => ({
-		description: '',
-		quantity: '1',
-		unit: 'vnt.',
-		unit_price: '',
-		service_id: ''
-	});
+	import { Plus } from '@lucide/svelte';
 
 	let clients = $state<Contact[]>([]);
 	let services = $state<Service[]>([]);
@@ -39,16 +26,13 @@
 	let issueNow = $state(true);
 	let nextNumber = $state('');
 	let notes = $state('');
-	let lines = $state<Line[]>([emptyLine()]);
+	let lines = $state<EditorLine[]>([emptyLine()]);
 	let error = $state('');
 	let saving = $state(false);
 
 	// quick-create
 	let clientDialog = $state(false);
 	let clientForm = $state({ name: '', code: '', vat_code: '', email: '', address: '' });
-	let serviceDialog = $state(false);
-	let serviceForm = $state({ name: '', code: '', unit: 'vnt.', unit_price: '' });
-	let serviceLineIdx = $state(0);
 
 	onMount(async () => {
 		[clients, services, seriesList] = await Promise.all([
@@ -66,26 +50,7 @@
 			.catch(() => (nextNumber = ''));
 	});
 
-	let total = $derived(
-		lines.reduce((s, l) => s + (Number(l.quantity) || 0) * (Number(l.unit_price) || 0), 0)
-	);
-
-	function addLine() {
-		lines = [...lines, emptyLine()];
-	}
-
-	function removeLine(i: number) {
-		lines = lines.filter((_, idx) => idx !== i);
-	}
-
-	function pickService(i: number, serviceId: string | undefined) {
-		const s = services.find((x) => String(x.id) === serviceId);
-		if (!s) return;
-		lines[i].description = s.name;
-		lines[i].unit = s.unit;
-		lines[i].unit_price = s.unit_price;
-		lines[i].service_id = serviceId ?? '';
-	}
+	let total = $derived(linesTotal(lines));
 
 	async function createClient(e: SubmitEvent) {
 		e.preventDefault();
@@ -94,20 +59,6 @@
 		clientId = String(c.id);
 		clientDialog = false;
 		clientForm = { name: '', code: '', vat_code: '', email: '', address: '' };
-	}
-
-	function openServiceDialog(i: number) {
-		serviceLineIdx = i;
-		serviceForm = { name: '', code: '', unit: 'vnt.', unit_price: '' };
-		serviceDialog = true;
-	}
-
-	async function createService(e: SubmitEvent) {
-		e.preventDefault();
-		const s = await api<Service>('/services', { method: 'POST', body: serviceForm });
-		services = [...services, s];
-		pickService(serviceLineIdx, String(s.id));
-		serviceDialog = false;
 	}
 
 	async function save(e: SubmitEvent) {
@@ -121,12 +72,7 @@
 					client_id: Number(clientId),
 					due_date: dueDate || null,
 					notes,
-					lines: lines.map((l) => ({
-						description: l.description,
-						quantity: l.quantity || '1',
-						unit: l.unit,
-						unit_price: l.unit_price
-					}))
+					lines: toLinePayload(lines)
 				}
 			});
 			if (issueNow) {
@@ -209,85 +155,7 @@
 
 			<div>
 				<Label class="mb-2 block">Eilutės *</Label>
-				<div class="space-y-2">
-					{#each lines as line, i (i)}
-						<div class="flex items-center gap-2">
-							<Select.Root
-								type="single"
-								value={line.service_id}
-								onValueChange={(v) => pickService(i, v)}
-							>
-								<Select.Trigger class="w-48">
-									{services.find((s) => String(s.id) === line.service_id)?.name ?? 'Iš katalogo…'}
-								</Select.Trigger>
-								<Select.Content>
-									{#each services as s (s.id)}
-										<Select.Item value={String(s.id)} label={s.name}>
-											{s.code ? `${s.code} ` : ''}{s.name} – {fmtEur(s.unit_price)}
-										</Select.Item>
-									{/each}
-									{#if services.length === 0}
-										<div class="px-3 py-2 text-sm text-muted-foreground">
-											Katalogas tuščias – sukurkite „+“
-										</div>
-									{/if}
-								</Select.Content>
-							</Select.Root>
-							<Button
-								variant="outline"
-								size="icon"
-								type="button"
-								onclick={() => openServiceDialog(i)}
-								title="Nauja paslauga"
-							>
-								<Plus class="size-4" />
-							</Button>
-							<Input
-								class="flex-1"
-								placeholder="Aprašymas"
-								bind:value={line.description}
-								required
-							/>
-							<Input
-								class="w-20"
-								type="number"
-								step="0.01"
-								min="0.01"
-								bind:value={line.quantity}
-								title="Kiekis"
-							/>
-							<Select.Root type="single" bind:value={line.unit}>
-								<Select.Trigger class="w-20">{line.unit}</Select.Trigger>
-								<Select.Content>
-									{#each UNITS as u (u)}
-										<Select.Item value={u} label={u}>{u}</Select.Item>
-									{/each}
-								</Select.Content>
-							</Select.Root>
-							<Input
-								class="w-28"
-								type="number"
-								step="0.01"
-								min="0"
-								placeholder="Kaina EUR"
-								bind:value={line.unit_price}
-								required
-							/>
-							<Button
-								variant="ghost"
-								size="icon"
-								type="button"
-								onclick={() => removeLine(i)}
-								disabled={lines.length === 1}
-							>
-								<Trash2 class="size-4" />
-							</Button>
-						</div>
-					{/each}
-				</div>
-				<Button variant="outline" size="sm" type="button" class="mt-2" onclick={addLine}>
-					<Plus class="size-4" /> Pridėti eilutę
-				</Button>
+				<LineEditor bind:lines bind:services />
 			</div>
 
 			<div class="space-y-1.5">
@@ -324,41 +192,6 @@
 			</div>
 			<div class="space-y-1.5">
 				<Label>El. paštas</Label><Input type="email" bind:value={clientForm.email} />
-			</div>
-			<Dialog.Footer><Button type="submit">Sukurti</Button></Dialog.Footer>
-		</form>
-	</Dialog.Content>
-</Dialog.Root>
-
-<Dialog.Root bind:open={serviceDialog}>
-	<Dialog.Content>
-		<Dialog.Header><Dialog.Title>Nauja prekė/paslauga</Dialog.Title></Dialog.Header>
-		<form onsubmit={createService} class="space-y-3">
-			<div class="grid grid-cols-3 gap-3">
-				<div class="col-span-2 space-y-1.5">
-					<Label>Pavadinimas *</Label><Input bind:value={serviceForm.name} required />
-				</div>
-				<div class="space-y-1.5"><Label>Kodas</Label><Input bind:value={serviceForm.code} /></div>
-			</div>
-			<div class="grid grid-cols-2 gap-3">
-				<div class="space-y-1.5">
-					<Label>Vienetas</Label>
-					<Select.Root type="single" bind:value={serviceForm.unit}>
-						<Select.Trigger>{serviceForm.unit}</Select.Trigger>
-						<Select.Content>
-							{#each UNITS as u (u)}<Select.Item value={u} label={u}>{u}</Select.Item>{/each}
-						</Select.Content>
-					</Select.Root>
-				</div>
-				<div class="space-y-1.5">
-					<Label>Kaina EUR *</Label><Input
-						type="number"
-						step="0.01"
-						min="0"
-						bind:value={serviceForm.unit_price}
-						required
-					/>
-				</div>
 			</div>
 			<Dialog.Footer><Button type="submit">Sukurti</Button></Dialog.Footer>
 		</form>

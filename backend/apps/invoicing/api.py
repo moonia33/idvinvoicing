@@ -1,5 +1,7 @@
 from datetime import date
 
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
@@ -509,36 +511,62 @@ def list_recurring(request):
     )
 
 
+def _recurring_fields(tenant: Tenant, data: RecurringIn) -> dict:
+    if not data.lines:
+        raise HttpError(400, "Šablonas turi turėti bent vieną eilutę")
+    if any(not line.description.strip() for line in data.lines):
+        raise HttpError(400, "Kiekviena eilutė turi turėti aprašymą")
+    if data.end_date and data.end_date < data.next_run_date:
+        raise HttpError(400, "Pabaigos data negali būti ankstesnė už kitą vykdymą")
+    email_to = data.email_to.strip()
+    if email_to:
+        try:
+            validate_email(email_to)
+        except ValidationError:
+            raise HttpError(400, "Neteisingas gavėjo el. paštas") from None
+    default_series = _default_series_code(tenant)
+    series = data.series.strip() or default_series
+    if series != default_series:
+        _check_series(tenant, series)
+    fields = data.model_dump(exclude={"client_id", "lines"})
+    fields.update(series=series, email_to=email_to)
+    return fields
+
+
+def _save_recurring_lines(tpl: RecurringTemplate, data: RecurringIn) -> None:
+    tpl.lines.all().delete()
+    for i, line in enumerate(data.lines):
+        tpl.lines.create(**line.model_dump(), order=i)
+
+
 @router.post("/recurring", response={201: RecurringOut})
 def create_recurring(request, data: RecurringIn):
     tenant = current_tenant(request)
     client = get_client(tenant, data.client_id)
-    if not data.lines:
-        raise HttpError(400, "Šablonas turi turėti bent vieną eilutę")
+    fields = _recurring_fields(tenant, data)
     with transaction.atomic():
-        tpl = RecurringTemplate.objects.create(
-            tenant=tenant,
-            client=client,
-            **data.model_dump(exclude={"client_id", "lines"}),
-        )
-        for i, line in enumerate(data.lines):
-            tpl.lines.create(**line.model_dump(), order=i)
+        tpl = RecurringTemplate.objects.create(tenant=tenant, client=client, **fields)
+        _save_recurring_lines(tpl, data)
     return Status(201, tpl)
+
+
+@router.get("/recurring/{template_id}", response=RecurringOut)
+def get_recurring(request, template_id: int):
+    return get_object_or_404(RecurringTemplate, id=template_id, tenant=current_tenant(request))
 
 
 @router.put("/recurring/{template_id}", response=RecurringOut)
 def update_recurring(request, template_id: int, data: RecurringIn):
     tenant = current_tenant(request)
     tpl = get_object_or_404(RecurringTemplate, id=template_id, tenant=tenant)
+    client = get_client(tenant, data.client_id)
+    fields = _recurring_fields(tenant, data)
     with transaction.atomic():
-        tpl.client = get_client(tenant, data.client_id)
-        for key, value in data.model_dump(exclude={"client_id", "lines"}).items():
+        tpl.client = client
+        for key, value in fields.items():
             setattr(tpl, key, value)
         tpl.save()
-        if data.lines:
-            tpl.lines.all().delete()
-            for i, line in enumerate(data.lines):
-                tpl.lines.create(**line.model_dump(), order=i)
+        _save_recurring_lines(tpl, data)
     return tpl
 
 

@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from ninja import Schema
+from ninja import Field, Schema
 
 from apps.invoicing.models import Invoice, Payment, RecurringTemplate
 
@@ -114,10 +114,11 @@ class SendIn(Schema):
 
 class RecurringIn(Schema):
     client_id: int
-    series: str = "SF"
+    series: str = ""
     frequency: RecurringTemplate.Frequency
     next_run_date: date
     end_date: date | None = None
+    due_days: int = Field(14, ge=0, le=365)
     active: bool = True
     auto_send: bool = False
     email_to: str = ""
@@ -132,8 +133,10 @@ class RecurringOut(Schema):
     frequency: RecurringTemplate.Frequency
     next_run_date: date
     end_date: date | None
+    due_days: int
     active: bool
     auto_send: bool
     email_to: str
     notes: str
+    total: Decimal
     lines: list[InvoiceLineOut]

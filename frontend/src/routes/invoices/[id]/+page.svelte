@@ -22,7 +22,8 @@
 		FileText,
 		Pencil,
 		Trash2,
-		Plus
+		Plus,
+		Repeat
 	} from '@lucide/svelte';
 	import type { InvoiceLine, InvoiceSeries } from '#lib/types';
 
@@ -195,7 +196,7 @@
 		<Button variant="ghost" href="/invoices">← Atgal</Button>
 		<h1 class="text-2xl font-semibold">{invoice.full_number ?? 'Juodraštis'}</h1>
 		<Badge>{STATUS_LABELS[invoice.status]}</Badge>
-		<div class="ml-auto flex gap-2">
+		<div class="ml-auto flex flex-wrap gap-2">
 			{#if invoice.status === 'draft'}
 				<Button onclick={issue}><CheckCircle class="size-4" /> Išrašyti</Button>
 			{/if}
@@ -219,6 +220,15 @@
 				<Button variant="outline" onclick={() => openPayment()}
 					><Coins class="size-4" /> Mokėjimas</Button
 				>
+			{/if}
+			{#if invoice.status !== 'cancelled' && invoice.lines.length > 0}
+				<Button
+					variant="outline"
+					href={`/recurring/new?from=${invoice.id}`}
+					title="Sukurti pasikartojantį šabloną pagal šią sąskaitą"
+				>
+					<Repeat class="size-4" /> Sukurti pasikartojančią
+				</Button>
 			{/if}
 			{#if invoice.status !== 'cancelled'}
 				<Button variant="destructive" onclick={cancel}><XCircle class="size-4" /> Anuliuoti</Button>
