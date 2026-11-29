@@ -197,7 +197,7 @@
 						</Button>
 					</div>
 				</div>
-				<div class="grid grid-cols-3 gap-2">
+				<div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
 					<div class="space-y-1.5">
 						<Label>Dokumentas</Label>
 						<Select.Root type="single" bind:value={docType}>
@@ -224,7 +224,7 @@
 			</div>
 
 			<div class="grid gap-4 sm:grid-cols-2">
-				<div class="grid grid-cols-2 gap-2">
+				<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
 					<div class="space-y-1.5">
 						<Label>Valiuta</Label>
 						<Select.Root
@@ -254,7 +254,7 @@
 						/>
 					</div>
 				</div>
-				<div class="grid grid-cols-2 gap-2">
+				<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
 					<div class="space-y-1.5">
 						<Label>Apmokėti iki</Label>
 						<Input type="date" bind:value={dueDate} />
@@ -422,7 +422,7 @@
 			<div class="space-y-1.5">
 				<Label>Pavadinimas *</Label><Input bind:value={supplierForm.name} required />
 			</div>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5"><Label>Kodas</Label><Input bind:value={supplierForm.code} /></div>
 				<div class="space-y-1.5">
 					<Label>PVM kodas</Label><Input bind:value={supplierForm.vat_code} />
@@ -440,13 +440,13 @@
 	<Dialog.Content>
 		<Dialog.Header><Dialog.Title>Nauja prekė/paslauga (pirkimams)</Dialog.Title></Dialog.Header>
 		<form onsubmit={createService} class="space-y-3">
-			<div class="grid grid-cols-3 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 				<div class="col-span-2 space-y-1.5">
 					<Label>Pavadinimas *</Label><Input bind:value={serviceForm.name} required />
 				</div>
 				<div class="space-y-1.5"><Label>Kodas</Label><Input bind:value={serviceForm.code} /></div>
 			</div>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Vienetas</Label>
 					<Select.Root type="single" bind:value={serviceForm.unit}>

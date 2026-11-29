@@ -95,7 +95,7 @@
 	}
 </script>
 
-<div class="mb-6 flex items-center justify-between">
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
 	<h1 class="text-2xl font-semibold">Prekės ir paslaugos</h1>
 	<Button onclick={openCreate}>Naujas įrašas</Button>
 </div>
@@ -163,7 +163,7 @@
 			<Dialog.Title>{editing ? 'Redaguoti įrašą' : 'Nauja prekė/paslauga'}</Dialog.Title>
 		</Dialog.Header>
 		<form onsubmit={save} class="space-y-3">
-			<div class="grid grid-cols-3 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 				<div class="col-span-2 space-y-1.5">
 					<Label>Pavadinimas *</Label><Input bind:value={form.name} required />
 				</div>
@@ -182,7 +182,7 @@
 					</Select.Content>
 				</Select.Root>
 			</div>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5"><Label>Vienetas</Label><Input bind:value={form.unit} /></div>
 				<div class="space-y-1.5">
 					<Label>Kaina EUR *</Label>

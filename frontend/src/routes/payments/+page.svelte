@@ -116,14 +116,14 @@
 </div>
 
 <div class="mb-4 flex flex-wrap items-center gap-3">
-	<div class="inline-flex rounded-md border p-0.5" role="tablist">
+	<div class="inline-flex max-w-full overflow-x-auto rounded-md border p-0.5" role="tablist">
 		{#each TABS as t (t.key)}
 			<button
 				type="button"
 				role="tab"
 				aria-selected={tab === t.key}
 				class={cn(
-					'rounded px-3 py-1.5 text-sm transition-colors',
+					'shrink-0 rounded px-3 py-1.5 text-sm whitespace-nowrap transition-colors',
 					tab === t.key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
 				)}
 				onclick={() => setTab(t.key)}>{t.label}</button
@@ -134,7 +134,7 @@
 	<span class="text-muted-foreground">–</span>
 	<Input type="date" class="w-40" bind:value={dateTo} onchange={load} aria-label="Iki" />
 	<Input
-		class="w-64"
+		class="w-full sm:w-64"
 		placeholder="Kontragentas, paskirtis…"
 		bind:value={q}
 		oninput={onSearch}

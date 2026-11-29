@@ -128,7 +128,7 @@
 						</Button>
 					</div>
 				</div>
-				<div class="grid grid-cols-3 gap-2">
+				<div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
 					<div class="space-y-1.5">
 						<Label>Serija</Label>
 						<Select.Root type="single" bind:value={series} disabled={!issueNow}>
@@ -184,7 +184,7 @@
 			<div class="space-y-1.5">
 				<Label>Pavadinimas *</Label><Input bind:value={clientForm.name} required />
 			</div>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5"><Label>Kodas</Label><Input bind:value={clientForm.code} /></div>
 				<div class="space-y-1.5">
 					<Label>PVM kodas</Label><Input bind:value={clientForm.vat_code} />

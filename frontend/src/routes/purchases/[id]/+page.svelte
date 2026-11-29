@@ -179,7 +179,7 @@
 			{purchase.doc_number || `#${purchase.id}`}
 		</h1>
 		<Badge>{PURCHASE_STATUS_LABELS[purchase.status]}</Badge>
-		<div class="ml-auto flex gap-2">
+		<div class="ml-auto flex flex-wrap gap-2">
 			{#if purchase.status !== 'cancelled'}
 				<Button variant="outline" onclick={openEdit}><Pencil class="size-4" /> Redaguoti</Button>
 				<Button variant="outline" onclick={() => openPay()}
@@ -343,7 +343,7 @@
 	<Dialog.Content>
 		<Dialog.Header><Dialog.Title>Registruoti mokėjimą</Dialog.Title></Dialog.Header>
 		<form onsubmit={addPayment} class="space-y-3">
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Suma {purchase?.currency ?? ''} *</Label>
 					<Input
@@ -359,7 +359,7 @@
 				</div>
 			</div>
 			{#if purchase && purchase.currency !== 'EUR'}
-				<div class="grid grid-cols-2 gap-3">
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<div class="space-y-1.5">
 						<Label>Kursas → EUR</Label>
 						<Input type="number" step="0.000001" min="0" bind:value={payForm.exchange_rate} />
@@ -370,7 +370,7 @@
 					</div>
 				</div>
 			{/if}
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Mokėjimo būdas</Label>
 					<Select.Root type="single" bind:value={payForm.method}>
@@ -419,7 +419,7 @@
 	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
 		<Dialog.Header><Dialog.Title>Redaguoti pirkinį</Dialog.Title></Dialog.Header>
 		<form onsubmit={saveEdit} class="space-y-3">
-			<div class="grid grid-cols-4 gap-3">
+			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
 				<div class="space-y-1.5">
 					<Label>Dokumentas</Label>
 					<Select.Root type="single" bind:value={editForm.doc_type}>
@@ -443,8 +443,15 @@
 			</div>
 			<div class="space-y-2">
 				{#each editForm.lines as line, i (i)}
-					<div class="grid grid-cols-[1fr_70px_70px_100px_36px] gap-2">
-						<Input bind:value={line.description} placeholder="Aprašymas" required />
+					<div
+						class="grid grid-cols-[1fr_1fr_1fr_36px] gap-2 border-b pb-2 sm:grid-cols-[1fr_70px_70px_100px_36px] sm:border-0 sm:pb-0"
+					>
+						<Input
+							class="col-span-4 sm:col-span-1"
+							bind:value={line.description}
+							placeholder="Aprašymas"
+							required
+						/>
 						<Input type="number" step="0.001" min="0.001" bind:value={line.quantity} required />
 						<Input bind:value={line.unit} />
 						<Input type="number" step="0.01" min="0" bind:value={line.unit_price} required />

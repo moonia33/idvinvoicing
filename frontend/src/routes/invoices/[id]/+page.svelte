@@ -359,7 +359,7 @@
 	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
 		<Dialog.Header><Dialog.Title>Redaguoti sąskaitą</Dialog.Title></Dialog.Header>
 		<form onsubmit={saveEdit} class="space-y-3">
-			<div class="grid grid-cols-4 gap-3">
+			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
 				<div class="space-y-1.5">
 					<Label>Serija</Label>
 					<Select.Root type="single" bind:value={editForm.series}>
@@ -385,8 +385,15 @@
 			</div>
 			<div class="space-y-2">
 				{#each editForm.lines as line, i (i)}
-					<div class="grid grid-cols-[1fr_70px_70px_100px_36px] gap-2">
-						<Input bind:value={line.description} placeholder="Aprašymas" required />
+					<div
+						class="grid grid-cols-[1fr_1fr_1fr_36px] gap-2 border-b pb-2 sm:grid-cols-[1fr_70px_70px_100px_36px] sm:border-0 sm:pb-0"
+					>
+						<Input
+							class="col-span-4 sm:col-span-1"
+							bind:value={line.description}
+							placeholder="Aprašymas"
+							required
+						/>
 						<Input type="number" step="0.001" min="0.001" bind:value={line.quantity} required />
 						<Input bind:value={line.unit} />
 						<Input type="number" step="0.01" min="0" bind:value={line.unit_price} required />
@@ -426,7 +433,7 @@
 			></Dialog.Header
 		>
 		<form onsubmit={addPayment} class="space-y-3">
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Suma EUR *</Label><Input
 						type="number"
@@ -440,7 +447,7 @@
 					<Label>Data *</Label><Input type="date" bind:value={payForm.paid_at} required />
 				</div>
 			</div>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Mokėjimo būdas</Label>
 					<Select.Root type="single" bind:value={payForm.method}>

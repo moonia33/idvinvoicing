@@ -20,9 +20,9 @@
 	onMount(load);
 </script>
 
-<div class="mb-6 flex items-center justify-between">
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
 	<h1 class="text-2xl font-semibold">Sąskaitos</h1>
-	<div class="flex items-center gap-3">
+	<div class="flex flex-wrap items-center gap-3">
 		<Select.Root type="single" bind:value={statusFilter} onValueChange={() => load()}>
 			<Select.Trigger class="w-44">
 				{statusFilter === 'all' ? 'Visi statusai' : STATUS_LABELS[statusFilter]}

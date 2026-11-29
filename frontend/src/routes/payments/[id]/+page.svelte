@@ -165,7 +165,7 @@
 		<form onsubmit={save} class="lg:col-span-2">
 			<Card.Root>
 				<Card.Content class="space-y-4 pt-6">
-					<div class="grid grid-cols-2 gap-3">
+					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<div class="space-y-1.5">
 							<Label for="date">Data</Label>
 							<Input id="date" type="date" bind:value={form.date} required />
@@ -208,7 +208,7 @@
 							</Select.Content>
 						</Select.Root>
 					</div>
-					<div class="grid grid-cols-2 gap-3">
+					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<div class="space-y-1.5">
 							<Label for="cpname">Pavadinimas (banke)</Label>
 							<Input id="cpname" bind:value={form.counterparty_name} />
