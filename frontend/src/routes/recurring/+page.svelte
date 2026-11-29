@@ -35,7 +35,7 @@
 	}
 </script>
 
-<div class="mb-6 flex items-center justify-between">
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
 	<h1 class="text-2xl font-semibold">Pasikartojančios sąskaitos</h1>
 	<Button href={resolve('/recurring/new')}>Naujas šablonas</Button>
 </div>

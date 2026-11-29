@@ -135,13 +135,13 @@
 	<Dialog.Content>
 		<Dialog.Header><Dialog.Title>Nauja prekė/paslauga</Dialog.Title></Dialog.Header>
 		<form onsubmit={createService} class="space-y-3">
-			<div class="grid grid-cols-3 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 				<div class="col-span-2 space-y-1.5">
 					<Label>Pavadinimas *</Label><Input bind:value={serviceForm.name} required />
 				</div>
 				<div class="space-y-1.5"><Label>Kodas</Label><Input bind:value={serviceForm.code} /></div>
 			</div>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Vienetas</Label>
 					<Select.Root type="single" bind:value={serviceForm.unit}>

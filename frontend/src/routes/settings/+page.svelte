@@ -249,7 +249,7 @@
 				<div class="space-y-1.5">
 					<Label>Pavadinimas / vardas *</Label><Input bind:value={profile.seller_name} required />
 				</div>
-				<div class="grid grid-cols-2 gap-3">
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<div class="space-y-1.5">
 						<Label>IV kodas</Label><Input bind:value={profile.activity_code} />
 					</div>
@@ -260,13 +260,13 @@
 				<div class="space-y-1.5">
 					<Label>Adresas</Label><Textarea bind:value={profile.address} rows={2} />
 				</div>
-				<div class="grid grid-cols-2 gap-3">
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<div class="space-y-1.5">
 						<Label>Bankas</Label><Input bind:value={profile.bank_name} />
 					</div>
 					<div class="space-y-1.5"><Label>IBAN</Label><Input bind:value={profile.iban} /></div>
 				</div>
-				<div class="grid grid-cols-2 gap-3">
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<div class="space-y-1.5">
 						<Label>El. paštas</Label><Input type="email" bind:value={profile.email} />
 					</div>
@@ -275,7 +275,7 @@
 					</div>
 				</div>
 				<Separator />
-				<div class="grid grid-cols-2 gap-3">
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<div class="space-y-1.5">
 						<Label>Apskaita</Label>
 						<Select.Root type="single" bind:value={profile.accounting_basis}>
@@ -383,7 +383,7 @@
 		>
 		<form onsubmit={saveSmtp}>
 			<Card.Content class="space-y-3">
-				<div class="grid grid-cols-3 gap-3">
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 					<div class="col-span-2 space-y-1.5">
 						<Label>Serveris *</Label><Input
 							bind:value={smtp.host}
@@ -395,7 +395,7 @@
 						<Label>Portas</Label><Input type="number" bind:value={smtp.port} />
 					</div>
 				</div>
-				<div class="grid grid-cols-2 gap-3">
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<div class="space-y-1.5">
 						<Label>Vartotojas</Label><Input bind:value={smtp.username} />
 					</div>
@@ -408,7 +408,7 @@
 						/>
 					</div>
 				</div>
-				<div class="grid grid-cols-2 gap-3">
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<div class="space-y-1.5">
 						<Label>Siuntėjo el. paštas</Label><Input type="email" bind:value={smtp.from_email} />
 					</div>

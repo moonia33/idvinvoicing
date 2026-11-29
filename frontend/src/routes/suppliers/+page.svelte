@@ -86,7 +86,7 @@
 	}
 </script>
 
-<div class="mb-6 flex items-center justify-between">
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
 	<h1 class="text-2xl font-semibold">Tiekėjai</h1>
 	<Button onclick={openCreate}>Naujas tiekėjas</Button>
 </div>
@@ -143,7 +143,7 @@
 			<div class="space-y-1.5">
 				<Label>Pavadinimas *</Label><Input bind:value={form.name} required />
 			</div>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5"><Label>Įm. kodas</Label><Input bind:value={form.code} /></div>
 				<div class="space-y-1.5"><Label>PVM kodas</Label><Input bind:value={form.vat_code} /></div>
 			</div>

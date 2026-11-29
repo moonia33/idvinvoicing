@@ -113,7 +113,7 @@
 
 <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
 	<h1 class="text-2xl font-semibold">Pajamų-išlaidų žurnalas</h1>
-	<div class="flex items-center gap-2">
+	<div class="flex flex-wrap items-center gap-2">
 		<Input type="number" class="w-24" bind:value={year} onchange={load} min="2000" />
 		<Select.Root
 			type="single"
@@ -256,7 +256,7 @@
 	<Dialog.Content>
 		<Dialog.Header><Dialog.Title>Naujas žurnalo įrašas</Dialog.Title></Dialog.Header>
 		<form onsubmit={saveEntry} class="space-y-3">
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Tipas</Label>
 					<Select.Root type="single" bind:value={form.kind}>
@@ -283,7 +283,7 @@
 				</datalist>
 			</div>
 			<div class="space-y-1.5"><Label>Aprašymas</Label><Input bind:value={form.description} /></div>
-			<div class="grid grid-cols-3 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 				<div class="space-y-1.5">
 					<Label>Valiuta</Label>
 					<Select.Root type="single" bind:value={form.currency}>
@@ -320,7 +320,7 @@
 					≈ {fmtEur(Number(form.amount_original) * Number(form.exchange_rate))} EUR
 				</p>
 			{/if}
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Mokesčio įmoka</Label>
 					<Select.Root type="single" bind:value={form.tax_kind}>

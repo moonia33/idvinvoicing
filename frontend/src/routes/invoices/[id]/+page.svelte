@@ -359,7 +359,7 @@
 	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
 		<Dialog.Header><Dialog.Title>Redaguoti sąskaitą</Dialog.Title></Dialog.Header>
 		<form onsubmit={saveEdit} class="space-y-3">
-			<div class="grid grid-cols-4 gap-3">
+			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
 				<div class="space-y-1.5">
 					<Label>Serija</Label>
 					<Select.Root type="single" bind:value={editForm.series}>
@@ -426,7 +426,7 @@
 			></Dialog.Header
 		>
 		<form onsubmit={addPayment} class="space-y-3">
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Suma EUR *</Label><Input
 						type="number"
@@ -440,7 +440,7 @@
 					<Label>Data *</Label><Input type="date" bind:value={payForm.paid_at} required />
 				</div>
 			</div>
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Mokėjimo būdas</Label>
 					<Select.Root type="single" bind:value={payForm.method}>

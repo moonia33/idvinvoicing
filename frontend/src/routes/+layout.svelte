@@ -22,7 +22,9 @@
 		ShoppingCart,
 		Truck,
 		Plus,
-		Wallet
+		Wallet,
+		Menu,
+		X
 	} from '@lucide/svelte';
 	import type { LayoutProps } from './$types';
 	import { api } from '#lib/api';
@@ -56,6 +58,12 @@
 
 	const PUBLIC_PATHS = ['/login', '/select-tenant'];
 
+	let navOpen = $state(false);
+	$effect(() => {
+		void page.url.pathname;
+		navOpen = false;
+	});
+
 	onMount(() => {
 		auth.load();
 	});
@@ -86,12 +94,53 @@
 	{@render children()}
 {:else}
 	<div class="flex min-h-screen">
-		<aside class="flex w-60 flex-col border-r bg-muted/30">
+		<header
+			class="fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-3 md:hidden"
+		>
+			<Button
+				variant="ghost"
+				size="icon"
+				aria-label="Meniu"
+				aria-expanded={navOpen}
+				aria-controls="app-nav"
+				onclick={() => (navOpen = true)}
+			>
+				<Menu class="size-5" />
+			</Button>
+			{#if tenantLogo}
+				<img src={tenantLogo} alt="" class="h-7 max-w-12 object-contain" />
+			{/if}
+			<span class="truncate font-semibold">{auth.currentTenant?.name ?? 'IDV Apskaita'}</span>
+		</header>
+		{#if navOpen}
+			<button
+				type="button"
+				class="fixed inset-0 z-40 bg-black/40 md:hidden"
+				aria-label="Uždaryti meniu"
+				onclick={() => (navOpen = false)}
+			></button>
+		{/if}
+		<aside
+			id="app-nav"
+			class={cn(
+				'fixed inset-y-0 left-0 z-50 flex w-64 flex-col overflow-y-auto border-r bg-background transition-transform duration-200 md:sticky md:top-0 md:h-screen md:w-60 md:translate-x-0 md:bg-muted/30',
+				navOpen ? 'translate-x-0' : '-translate-x-full'
+			)}
+		>
 			<div class="flex items-center gap-2 px-4 py-4">
 				{#if tenantLogo}
 					<img src={tenantLogo} alt="" class="h-8 max-w-12 object-contain" />
 				{/if}
 				<span class="text-lg font-semibold">IDV Apskaita</span>
+				<Button
+					variant="ghost"
+					size="icon"
+					class="ml-auto md:hidden"
+					aria-label="Uždaryti meniu"
+					onclick={() => (navOpen = false)}
+				>
+					<X class="size-5" />
+				</Button>
 			</div>
 			<nav class="flex-1 space-y-0.5 px-2">
 				{#each NAV as item (item.href)}
@@ -133,6 +182,6 @@
 				</Button>
 			</div>
 		</aside>
-		<main class="flex-1 overflow-auto p-6">{@render children()}</main>
+		<main class="min-w-0 flex-1 p-4 pt-18 md:p-6">{@render children()}</main>
 	</div>
 {/if}
