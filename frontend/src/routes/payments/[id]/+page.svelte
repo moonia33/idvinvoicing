@@ -188,8 +188,8 @@
 </div>
 
 {#if t}
-	<div class="grid gap-4 lg:grid-cols-5">
-		<form onsubmit={save} class="lg:col-span-2">
+	<div class="grid grid-cols-1 gap-4 lg:grid-cols-5">
+		<form onsubmit={save} class="min-w-0 lg:col-span-2">
 			<Card.Root>
 				<Card.Content class="space-y-4 pt-6">
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -281,7 +281,7 @@
 			</Card.Root>
 		</form>
 
-		<div class="space-y-4 lg:col-span-3">
+		<div class="min-w-0 space-y-4 lg:col-span-3">
 			{#if error}<p class="text-sm text-destructive">{error}</p>{/if}
 			<Card.Root>
 				<Card.Header>
