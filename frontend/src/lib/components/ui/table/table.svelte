@@ -11,6 +11,7 @@
 	}: WithElementRef<HTMLTableAttributes> & { containerClass?: string } = $props();
 </script>
 
+<!-- svelte-ignore a11y_no_noninteractive_tabindex (slenkamas region, pasiekiamas klaviatūra) -->
 <div
 	data-slot="table-container"
 	class={cn('relative w-full overflow-x-auto', containerClass)}
