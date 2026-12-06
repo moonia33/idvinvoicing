@@ -76,3 +76,9 @@ def test_profile_logo_upload_and_delete(api_client, tenant):
     resp = api_client.delete("/api/v1/profile/logo")
     assert resp.status_code == 200
     assert resp.json()["logo"] == ""
+
+
+def test_profile_rejects_overlong_activity_name(api_client, tenant):
+    data = {"seller_name": "Tomas IV", "evrk_name": "x" * 301}
+    resp = api_client.put("/api/v1/profile", data, content_type="application/json")
+    assert resp.status_code == 422

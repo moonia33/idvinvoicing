@@ -1,6 +1,6 @@
 from datetime import date
 
-from ninja import Schema
+from ninja import Field, Schema
 
 from apps.tenancy.models import SellerProfile
 
@@ -55,9 +55,9 @@ class TenantSwitchIn(Schema):
 
 class ProfileIn(Schema):
     seller_name: str
-    iv_certificate_no: str = ""
-    evrk_code: str = ""
-    evrk_name: str = ""
+    iv_certificate_no: str = Field("", max_length=50)
+    evrk_code: str = Field("", max_length=10)
+    evrk_name: str = Field("", max_length=300)
     personal_code: str = ""
     vat_code: str = ""
     address: str = ""

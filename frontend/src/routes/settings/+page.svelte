@@ -256,7 +256,10 @@
 						<Label>Asmens kodas</Label><Input bind:value={profile.personal_code} />
 					</div>
 					<div class="space-y-1.5">
-						<Label>IV pažymos nr.</Label><Input bind:value={profile.iv_certificate_no} />
+						<Label>IV pažymos nr.</Label><Input
+							bind:value={profile.iv_certificate_no}
+							maxlength={50}
+						/>
 					</div>
 				</div>
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-[10rem_1fr]">
@@ -268,6 +271,7 @@
 						<Label>Veiklos pavadinimas</Label>
 						<Input
 							bind:value={profile.evrk_name}
+							maxlength={300}
 							placeholder="pvz. Kompiuterių programavimo veikla"
 						/>
 					</div>
