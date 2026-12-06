@@ -54,7 +54,11 @@
 
 	const linkCandidate = (c: TaxCandidate) =>
 		register(() =>
-			taxFromTransfer({ id: c.transfer_id, amount: c.amount, date: c.date }, reg.kind, year)
+			taxFromTransfer(
+				{ id: c.transfer_id, amount: c.amount, date: c.date },
+				reg.kind,
+				c.tax_year ?? year
+			)
 		);
 
 	const saveManual = (e: SubmitEvent) => {
@@ -312,7 +316,9 @@
 						class="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
 					>
 						<div class="min-w-0">
-							<div>{fmtDate(c.date)} · {fmtEur(c.amount)}</div>
+							<div>
+								{fmtDate(c.date)} · {fmtEur(c.amount)}{c.tax_year ? ` · už ${c.tax_year} m.` : ''}
+							</div>
 							<div class="truncate text-xs text-muted-foreground">
 								{c.counterparty_name}{c.reference ? ` – ${c.reference}` : ''}
 							</div>

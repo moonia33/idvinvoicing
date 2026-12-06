@@ -38,5 +38,14 @@ class Migration(migrations.Migration):
             name='contact',
             field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ledger_entries', to='invoicing.counterparty', verbose_name='Kontragentas'),
         ),
+        migrations.AddField(
+            model_name="ledgerentry",
+            name="manual_link",
+            field=models.BooleanField(
+                default=False,
+                editable=False,
+                verbose_name="Ranka įvestas įrašas, vėliau susietas su mokėjimu",
+            ),
+        ),
         migrations.RunPython(link_contacts, migrations.RunPython.noop),
     ]

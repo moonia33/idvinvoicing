@@ -114,3 +114,32 @@ def test_institution_counterparty_recognised_without_text(api_client, tenant):
     t = sodra_transfer(tenant, counterparty_name="X", reference="1311", counterparty=vmi)
     detail = api_client.get(f"/api/v1/transfers/{t.id}").json()
     assert detail["tax_kind_hint"] == "gpm"
+
+
+def test_unlinking_keeps_manual_entry_and_its_tax_year(api_client, tenant):
+    entry_id = tax_entry(api_client, tax_kind="vsd", tax_year=2025).json()["id"]
+    t = sodra_transfer(tenant, reference="VSD", day="2026-11-20")
+    body = {"kind": "expense", "tax_kind": "vsd", "tax_year": 2026, "link_entry_id": entry_id}
+    assert post_json(api_client, f"/api/v1/transfers/{t.id}/ledger", body).status_code == 201
+    assert LedgerEntry.objects.get(id=entry_id).tax_year == 2025
+    assert api_client.delete(f"/api/v1/transfers/{t.id}/ledger").status_code == 200
+    assert LedgerEntry.objects.filter(id=entry_id).exists()
+
+    t2 = sodra_transfer(tenant, reference="VSD", day="2026-11-21")
+    body["tax_year"] = None
+    assert post_json(api_client, f"/api/v1/transfers/{t2.id}/ledger", body).status_code == 201
+    assert api_client.delete(f"/api/v1/transfers/{t2.id}").status_code == 204
+    assert LedgerEntry.objects.filter(id=entry_id, manual_link=False).exists()
+
+
+def test_existing_contact_with_official_code_becomes_institution(tenant):
+    own = Counterparty.objects.create(tenant=tenant, name="VMI", code="188659752")
+    assert institution(tenant, "vmi").id == own.id
+    assert Counterparty.objects.filter(tenant=tenant, code="188659752").count() == 1
+
+
+def test_foreign_currency_transfer_has_no_tax_hint(api_client, tenant):
+    t = sodra_transfer(tenant, currency="PLN")
+    assert api_client.get(f"/api/v1/transfers/{t.id}").json()["tax_kind_hint"] == ""
+    data = api_client.get("/api/v1/taxes/payments?year=2026").json()
+    assert data["candidates"] == []

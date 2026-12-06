@@ -278,7 +278,7 @@ def delete_transfer(transfer: MoneyTransfer) -> None:
         entry = transfer.ledger_entry
         transfer.delete()
         if entry is not None:
-            entry.delete()
+            _release_entry(entry)
         for doc in docs:
             doc.recalc_status()
             doc.save(update_fields=["status", "updated_at"])
@@ -531,7 +531,7 @@ def ledger_from_transfer(transfer: MoneyTransfer, data) -> None:
             link.amount_original = transfer.amount
             link.exchange_rate = rate
             link.tax_kind = data.tax_kind or link.tax_kind
-            link.tax_year = data.tax_year or link.tax_year
+            link.manual_link = True
             if contact is not None:
                 link.contact = contact
                 link.counterparty = contact.name[:200]
@@ -567,4 +567,13 @@ def remove_ledger(transfer: MoneyTransfer) -> None:
             raise HttpError(400, "Mokėjimas nesusietas su žurnalu")
         transfer.ledger_entry = None
         transfer.save(update_fields=["ledger_entry"])
+        _release_entry(entry)
+
+
+def _release_entry(entry) -> None:
+    """Iš mokėjimo sukurtas įrašas šalinamas; ranka įvestas ir vėliau susietas – paliekamas."""
+    if entry.manual_link:
+        entry.manual_link = False
+        entry.save(update_fields=["manual_link"])
+    else:
         entry.delete()

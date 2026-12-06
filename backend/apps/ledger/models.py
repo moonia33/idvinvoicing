@@ -56,6 +56,9 @@ class LedgerEntry(models.Model):
         verbose_name="Kontragentas",
     )
     counterparty = models.CharField("Tiekėjas / mokėtojas", max_length=200, blank=True)
+    manual_link = models.BooleanField(
+        "Ranka įvestas įrašas, vėliau susietas su mokėjimu", default=False, editable=False
+    )
     description = models.CharField(max_length=300, blank=True)
     currency = models.CharField(max_length=3, choices=Currency.choices, default=Currency.EUR)
     amount_original = models.DecimalField(max_digits=12, decimal_places=2)
