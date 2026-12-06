@@ -61,6 +61,8 @@ def _purchase_label(p: Purchase) -> str:
 def _tax_hint(t: MoneyTransfer) -> dict:
     if t.ledger_entry_id or t.ignored or t.direction != MoneyTransfer.Direction.OUT:
         return {}
+    if t.currency != MoneyTransfer.Currency.EUR:
+        return {}
     hint = matching.ledger_hint(t)
     if not hint or not hint["tax_kind"]:
         return {}

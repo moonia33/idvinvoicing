@@ -20,6 +20,7 @@ def tax_candidates(tenant: Tenant) -> list[tuple[MoneyTransfer, dict]]:
         MoneyTransfer.objects.filter(
             tenant=tenant,
             direction=MoneyTransfer.Direction.OUT,
+            currency=MoneyTransfer.Currency.EUR,
             ignored=False,
             ledger_entry__isnull=True,
         )
@@ -63,7 +64,6 @@ def tax_duplicates(
         if hint["tax_kind"] == tax_kind
         and t.date.year == paid.year
         and t.date.month == paid.month
-        and t.currency == MoneyTransfer.Currency.EUR
         and t.amount == amount
         and t.pk != exclude_transfer_id
     ]
