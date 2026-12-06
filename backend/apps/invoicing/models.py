@@ -25,10 +25,30 @@ class Counterparty(models.Model):
         related_name="+",
         verbose_name="Numatytoji paslauga (sąskaitoms iš mokėjimų)",
     )
+
+    class Institution(models.TextChoices):
+        NONE = "", "—"
+        VMI = "vmi", "VMI"
+        SODRA = "sodra", "Sodra"
+
+    institution = models.CharField(
+        "Valstybės institucija (mokesčių gavėja)",
+        max_length=10,
+        choices=Institution.choices,
+        default=Institution.NONE,
+        blank=True,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "institution"],
+                condition=~models.Q(institution=""),
+                name="unique_tenant_institution",
+            )
+        ]
 
     def __str__(self):
         return self.name

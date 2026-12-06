@@ -1,24 +1,87 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { api } from '#lib/api';
-	import type { TaxBreakdown } from '#lib/types';
-	import { fmtEur } from '#lib/format';
+	import type { TaxBreakdown, TaxCandidate, TaxKind, TaxPayments } from '#lib/types';
+	import { fmtDate, fmtEur } from '#lib/format';
+	import { confirmManualTax, TAX_LABELS, taxFromTransfer } from '#lib/taxPayments';
 	import { Button } from '#lib/components/ui/button';
 	import { Input } from '#lib/components/ui/input';
 	import * as Card from '#lib/components/ui/card';
 	import * as Select from '#lib/components/ui/select';
 	import * as Table from '#lib/components/ui/table';
-	import { Download } from '@lucide/svelte';
+	import * as Dialog from '#lib/components/ui/dialog';
+	import { Badge } from '#lib/components/ui/badge';
+	import { Label } from '#lib/components/ui/label';
+	import { Download, Plus } from '@lucide/svelte';
 
 	const now = new Date();
 	let year = $state(now.getFullYear());
 	let month = $state('auto'); // 'auto' arba 1-12
 	let t = $state<TaxBreakdown | null>(null);
+	let payments = $state<TaxPayments>({ entries: [], candidates: [] });
 
 	async function load() {
 		const m = month === 'auto' ? '' : `&months=${month}`;
-		t = await api<TaxBreakdown>(`/taxes/summary?year=${year}${m}`);
+		[t, payments] = await Promise.all([
+			api<TaxBreakdown>(`/taxes/summary?year=${year}${m}`),
+			api<TaxPayments>(`/taxes/payments?year=${year}`)
+		]);
 	}
+
+	let regOpen = $state(false);
+	let regError = $state('');
+	let reg = $state({ kind: 'psd' as TaxKind, date: '', amount: '', description: '' });
+	const regCandidates = $derived(payments.candidates.filter((c) => c.tax_kind === reg.kind));
+
+	function openRegister(kind: TaxKind) {
+		const today = new Date().toISOString().slice(0, 10);
+		reg = { kind, date: today, amount: '', description: `${TAX_LABELS[kind]} įmoka` };
+		regError = '';
+		regOpen = true;
+	}
+
+	async function register(fn: () => Promise<unknown>) {
+		regError = '';
+		try {
+			if ((await fn()) === null) return;
+			regOpen = false;
+			await load();
+		} catch (err) {
+			regError = err instanceof Error ? err.message : 'Klaida';
+		}
+	}
+
+	const linkCandidate = (c: TaxCandidate) =>
+		register(() =>
+			taxFromTransfer(
+				{ id: c.transfer_id, amount: c.amount, date: c.date },
+				reg.kind,
+				c.tax_year ?? year
+			)
+		);
+
+	const saveManual = (e: SubmitEvent) => {
+		e.preventDefault();
+		return register(async () => {
+			const confirmed = await confirmManualTax(reg.kind, reg.amount, reg.date);
+			if (confirmed === null) return null;
+			return api('/ledger/entries', {
+				method: 'POST',
+				body: {
+					kind: 'expense',
+					document_date: reg.date,
+					paid_date: reg.date,
+					amount_original: reg.amount,
+					description: reg.description,
+					tax_kind: reg.kind,
+					tax_year: year,
+					deductible: reg.kind !== 'gpm',
+					confirm_duplicate: confirmed
+				}
+			});
+		});
+	};
 
 	onMount(load);
 
@@ -133,9 +196,18 @@
 	{/if}
 
 	<div class="mt-4 grid gap-4 lg:grid-cols-3">
-		{#each [{ name: 'GPM', line: t.gpm }, { name: 'VSD', line: t.vsd }, { name: 'PSD', line: t.psd }] as item (item.name)}
+		{#each [{ kind: 'gpm' as const, line: t.gpm }, { kind: 'vsd' as const, line: t.vsd }, { kind: 'psd' as const, line: t.psd }] as item (item.kind)}
+			{@const paid = payments.entries.filter((p) => p.tax_kind === item.kind)}
+			{@const waiting = payments.candidates.filter((c) => c.tax_kind === item.kind).length}
 			<Card.Root>
-				<Card.Header><Card.Title class="text-base">{item.name}</Card.Title></Card.Header>
+				<Card.Header>
+					<Card.Title class="text-base">{TAX_LABELS[item.kind]}</Card.Title>
+					<Card.Action>
+						<Button variant="outline" size="sm" onclick={() => openRegister(item.kind)}>
+							<Plus class="size-4" /> Registruoti įmoką
+						</Button>
+					</Card.Action>
+				</Card.Header>
 				<Card.Content class="space-y-1 text-sm">
 					<div class="flex justify-between">
 						<span class="text-muted-foreground">Bazė</span><span>{fmtEur(item.line.base)}</span>
@@ -157,6 +229,34 @@
 					{#if item.line.note}<p class="pt-1 text-xs text-muted-foreground">
 							{item.line.note}
 						</p>{/if}
+					{#if paid.length || waiting}
+						<div class="mt-3 space-y-1 border-t pt-3">
+							<div class="text-xs text-muted-foreground">Įmokos už {year} m.</div>
+							{#each paid as p (p.id)}
+								<div class="flex items-center justify-between gap-2">
+									<span>{fmtDate(p.paid_date)}</span>
+									<span class="flex items-center gap-2">
+										{#if p.transfer_id}
+											<a href={resolve('/payments/[id]', { id: String(p.transfer_id) })}
+												><Badge variant="secondary">bankas</Badge></a
+											>
+										{:else}
+											<Badge variant="outline">ranka</Badge>
+										{/if}
+										{fmtEur(p.amount_eur)}
+									</span>
+								</div>
+							{/each}
+							{#if waiting}
+								<button
+									type="button"
+									class="text-xs text-amber-700 underline"
+									onclick={() => openRegister(item.kind)}
+									>Nesusietų banko mokėjimų: {waiting}</button
+								>
+							{/if}
+						</div>
+					{/if}
 				</Card.Content>
 			</Card.Root>
 		{/each}
@@ -198,3 +298,65 @@
 {:else}
 	<p class="text-muted-foreground">Kraunama…</p>
 {/if}
+
+<Dialog.Root bind:open={regOpen}>
+	<Dialog.Content class="sm:max-w-lg">
+		<Dialog.Header>
+			<Dialog.Title>{TAX_LABELS[reg.kind]} įmoka už {year} m.</Dialog.Title>
+			<Dialog.Description>
+				Gavėjas – {reg.kind === 'gpm' ? 'VMI' : 'Sodra'}. Jei mokėjote iš importuotos sąskaitos,
+				susiekite banko mokėjimą – tada įmoka nebus įskaityta du kartus.
+			</Dialog.Description>
+		</Dialog.Header>
+		{#if regCandidates.length}
+			<div class="space-y-2">
+				<div class="text-sm font-medium">Nesusieti banko mokėjimai</div>
+				{#each regCandidates as c (c.transfer_id)}
+					<div
+						class="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+					>
+						<div class="min-w-0">
+							<div>
+								{fmtDate(c.date)} · {fmtEur(c.amount)}{c.tax_year ? ` · už ${c.tax_year} m.` : ''}
+							</div>
+							<div class="truncate text-xs text-muted-foreground">
+								{c.counterparty_name}{c.reference ? ` – ${c.reference}` : ''}
+							</div>
+						</div>
+						<Button size="sm" onclick={() => linkCandidate(c)}>Susieti</Button>
+					</div>
+				{/each}
+			</div>
+		{/if}
+		<form onsubmit={saveManual} class="space-y-3">
+			<div class="text-sm font-medium">
+				{regCandidates.length ? 'Arba įveskite ranka' : 'Įveskite įmoką'}
+			</div>
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+				<div class="space-y-1.5">
+					<Label for="reg-date">Mokėjimo data *</Label>
+					<Input id="reg-date" type="date" bind:value={reg.date} required />
+				</div>
+				<div class="space-y-1.5">
+					<Label for="reg-amount">Suma, EUR *</Label>
+					<Input
+						id="reg-amount"
+						type="number"
+						step="0.01"
+						min="0.01"
+						bind:value={reg.amount}
+						required
+					/>
+				</div>
+			</div>
+			<div class="space-y-1.5">
+				<Label for="reg-desc">Aprašymas</Label>
+				<Input id="reg-desc" bind:value={reg.description} maxlength={300} />
+			</div>
+			{#if regError}<p class="text-sm text-destructive">{regError}</p>{/if}
+			<Dialog.Footer>
+				<Button type="submit">Išsaugoti</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>

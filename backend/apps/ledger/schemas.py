@@ -21,6 +21,7 @@ class EntryIn(Schema):
     category_id: int | None = None
     document_date: date
     paid_date: date | None = None
+    counterparty_id: int | None = None
     counterparty: str = ""
     description: str = ""
     currency: LedgerEntry.Currency = LedgerEntry.Currency.EUR
@@ -29,6 +30,7 @@ class EntryIn(Schema):
     deductible: bool = True
     tax_kind: LedgerEntry.TaxKind = LedgerEntry.TaxKind.NONE
     tax_year: int | None = None
+    confirm_duplicate: bool = False
 
 
 class EntryOut(Schema):
@@ -37,6 +39,7 @@ class EntryOut(Schema):
     category_id: int | None
     document_date: date
     paid_date: date
+    counterparty_id: int | None
     counterparty: str
     description: str
     currency: LedgerEntry.Currency
@@ -46,6 +49,10 @@ class EntryOut(Schema):
     deductible: bool
     tax_kind: LedgerEntry.TaxKind
     tax_year: int | None
+
+    @staticmethod
+    def resolve_counterparty_id(obj) -> int | None:
+        return obj.contact_id
 
 
 class JournalRowOut(Schema):

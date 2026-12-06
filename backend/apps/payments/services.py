@@ -278,7 +278,7 @@ def delete_transfer(transfer: MoneyTransfer) -> None:
         entry = transfer.ledger_entry
         transfer.delete()
         if entry is not None:
-            entry.delete()
+            _release_entry(entry)
         for doc in docs:
             doc.recalc_status()
             doc.save(update_fields=["status", "updated_at"])
@@ -461,7 +461,10 @@ def import_statements(tenant, user, statements, *, file_name: str, ignored_ids: 
 
 def ledger_from_transfer(transfer: MoneyTransfer, data) -> None:
     """Operacija be dokumento → žurnalo įrašas (Sodra, VMI, banko mokestis, kitos pajamos)."""
+    from apps.invoicing.institutions import tax_institution
+    from apps.invoicing.models import Counterparty
     from apps.ledger.models import Category, LedgerEntry
+    from apps.taxes.payments import tax_duplicates
 
     if transfer.ignored:
         raise HttpError(400, "Neapskaitomas mokėjimas į žurnalą neįtraukiamas")
@@ -484,17 +487,65 @@ def ledger_from_transfer(transfer: MoneyTransfer, data) -> None:
         ).first()
         if category is None:
             raise HttpError(404, "Kategorija nerasta")
+    contact = transfer.counterparty
+    if data.tax_kind:
+        contact = tax_institution(transfer.tenant, data.tax_kind)
+    link = None
+    if data.link_entry_id:
+        link = LedgerEntry.objects.filter(
+            tenant=transfer.tenant, id=data.link_entry_id, transfer__isnull=True
+        ).first()
+        if link is None or link.kind != data.kind:
+            raise HttpError(404, "Susiejamas žurnalo įrašas nerastas")
+        if link.amount_eur != (transfer.amount * rate).quantize(Decimal("0.01")):
+            raise HttpError(400, "Susiejamo įrašo suma nesutampa su mokėjimo suma")
+    elif data.tax_kind and not data.confirm_duplicate:
+        dup = tax_duplicates(
+            transfer.tenant,
+            data.tax_kind,
+            (transfer.amount * rate).quantize(Decimal("0.01")),
+            transfer.date,
+            exclude_transfer_id=transfer.pk,
+            unlinked_entries_only=True,
+        )
+        if dup["entries"]:
+            raise HttpError(
+                409,
+                f"Ši {data.tax_kind.upper()} įmoka jau įvesta žurnale ranka – "
+                "susiekite mokėjimą su ja",
+            )
     with transaction.atomic():
         transfer = MoneyTransfer.objects.select_for_update().get(pk=transfer.pk)
         if transfer.ledger_entry_id or transfer.allocated_total > 0:
             raise HttpError(400, "Mokėjimas jau sudengtas")
-        counterparty = transfer.counterparty.name if transfer.counterparty else ""
+        if contact is not None and transfer.counterparty_id is None:
+            transfer.counterparty = contact
+            transfer.save(update_fields=["counterparty"])
+        if contact is not None and contact.institution and not contact.iban:
+            iban = transfer.counterparty_iban
+            if len(iban) >= 15 and iban[:2].isalpha():
+                Counterparty.objects.filter(pk=contact.pk, iban="").update(iban=iban)
+        if link is not None:
+            # Ranka įvesto įrašo datos ir suma nekeičiamos – atsiejus jis lieka toks, koks buvo.
+            link.tax_kind = data.tax_kind or link.tax_kind
+            if link.tax_kind and not link.tax_year:
+                link.tax_year = data.tax_year or transfer.date.year
+            link.manual_link = True
+            if contact is not None:
+                link.contact = contact
+                link.counterparty = contact.name[:200]
+            link.save()
+            transfer.ledger_entry = link
+            transfer.save(update_fields=["ledger_entry"])
+            return
+        counterparty = contact.name if contact else ""
         entry = LedgerEntry.objects.create(
             tenant=transfer.tenant,
             kind=data.kind,
             category=category,
             document_date=transfer.date,
             paid_date=transfer.date,
+            contact=contact,
             counterparty=(counterparty or transfer.counterparty_name)[:200],
             description=(data.description or transfer.reference)[:300],
             currency=transfer.currency,
@@ -515,4 +566,13 @@ def remove_ledger(transfer: MoneyTransfer) -> None:
             raise HttpError(400, "Mokėjimas nesusietas su žurnalu")
         transfer.ledger_entry = None
         transfer.save(update_fields=["ledger_entry"])
+        _release_entry(entry)
+
+
+def _release_entry(entry) -> None:
+    """Iš mokėjimo sukurtas įrašas šalinamas; ranka įvestas ir vėliau susietas – paliekamas."""
+    if entry.manual_link:
+        entry.manual_link = False
+        entry.save(update_fields=["manual_link"])
+    else:
         entry.delete()

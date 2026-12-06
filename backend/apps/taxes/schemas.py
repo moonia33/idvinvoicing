@@ -1,3 +1,4 @@
+import datetime as dt
 from decimal import Decimal
 
 from ninja import Schema
@@ -55,3 +56,47 @@ class TaxBreakdownOut(Schema):
     remaining_total: Decimal
     monthly: list[MonthRowOut]
     warnings: list[str]
+
+
+class TaxPaymentOut(Schema):
+    id: int
+    tax_kind: str
+    tax_year: int | None
+    paid_date: dt.date
+    amount_eur: Decimal
+    description: str
+    transfer_id: int | None
+
+
+class TaxCandidateOut(Schema):
+    transfer_id: int
+    date: dt.date
+    amount: Decimal
+    currency: str
+    counterparty_name: str
+    reference: str
+    tax_kind: str
+    tax_year: int | None
+
+
+class TaxPaymentsOut(Schema):
+    entries: list[TaxPaymentOut]
+    candidates: list[TaxCandidateOut]
+
+
+class DuplicateEntryOut(Schema):
+    id: int
+    date: dt.date
+    amount: Decimal
+    linked: bool
+
+
+class DuplicateTransferOut(Schema):
+    id: int
+    date: dt.date
+    amount: Decimal
+
+
+class TaxDuplicatesOut(Schema):
+    entries: list[DuplicateEntryOut]
+    transfers: list[DuplicateTransferOut]

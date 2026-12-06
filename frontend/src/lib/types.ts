@@ -56,6 +56,7 @@ export interface Contact {
 	is_client: boolean;
 	is_supplier: boolean;
 	default_service_id: number | null;
+	institution?: '' | 'vmi' | 'sodra';
 }
 
 export interface InvoiceLine {
@@ -177,6 +178,7 @@ export interface LedgerEntry {
 	category_id: number | null;
 	document_date: string;
 	paid_date: string;
+	counterparty_id: number | null;
 	counterparty: string;
 	description: string;
 	currency: 'EUR' | 'PLN';
@@ -311,6 +313,8 @@ export interface Transfer {
 	source_invoice_id: number | null;
 	source_invoice_label: string;
 	can_invoice: boolean;
+	tax_kind_hint: '' | TaxKind;
+	tax_year_hint: number | null;
 }
 
 export interface OpenDocument {
@@ -392,4 +396,37 @@ export interface TransferSuggestions {
 	transfer_id: number;
 	documents: SuggestedDoc[];
 	ledger: LedgerHint | null;
+}
+
+export type TaxKind = 'gpm' | 'vsd' | 'psd';
+
+export interface TaxPayment {
+	id: number;
+	tax_kind: TaxKind;
+	tax_year: number | null;
+	paid_date: string;
+	amount_eur: string;
+	description: string;
+	transfer_id: number | null;
+}
+
+export interface TaxCandidate {
+	transfer_id: number;
+	date: string;
+	amount: string;
+	currency: string;
+	counterparty_name: string;
+	reference: string;
+	tax_kind: TaxKind;
+	tax_year: number | null;
+}
+
+export interface TaxPayments {
+	entries: TaxPayment[];
+	candidates: TaxCandidate[];
+}
+
+export interface TaxDuplicates {
+	entries: { id: number; date: string; amount: string; linked: boolean }[];
+	transfers: { id: number; date: string; amount: string }[];
 }
