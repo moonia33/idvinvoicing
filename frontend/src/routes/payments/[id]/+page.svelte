@@ -12,7 +12,7 @@
 		TaxKind,
 		Transfer
 	} from '#lib/types';
-	import { TAX_LABELS, taxFromTransfer } from '#lib/taxPayments';
+	import { TAX_LABELS, paymentContacts, taxFromTransfer } from '#lib/taxPayments';
 	import {
 		fmtMoney,
 		fmtDate,
@@ -138,6 +138,11 @@
 		}
 	}
 
+	const recipientChanged = () =>
+		t?.source !== 'import' &&
+		!!form.counterparty_id &&
+		form.counterparty_id !== String(t?.counterparty_id ?? '');
+
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
 		await run(() =>
@@ -145,6 +150,8 @@
 				method: 'PUT',
 				body: {
 					...form,
+					// Ranka įvestame mokėjime pakeitus kontragentą senas laisvas pavadinimas išvalomas.
+					counterparty_name: recipientChanged() ? '' : form.counterparty_name,
 					counterparty_id: form.counterparty_id ? Number(form.counterparty_id) : null
 				}
 			})
@@ -181,7 +188,7 @@
 
 	onMount(async () => {
 		await load();
-		contacts = await api<Contact[]>(t?.direction === 'out' ? '/suppliers' : '/clients');
+		contacts = await paymentContacts(t?.direction === 'out' ? 'out' : 'in');
 		if (t?.direction === 'in') {
 			services = await api<Service[]>('/services?usage=sale');
 			if (t.counterparty_id) pickClient(String(t.counterparty_id));
@@ -242,7 +249,10 @@
 						<Label>Kontragentas</Label>
 						<Select.Root type="single" bind:value={form.counterparty_id}>
 							<Select.Trigger class="w-full">
-								{contacts.find((c) => String(c.id) === form.counterparty_id)?.name ?? 'Nenurodyta'}
+								<span class="truncate"
+									>{contacts.find((c) => String(c.id) === form.counterparty_id)?.name ??
+										'Nenurodyta'}</span
+								>
 							</Select.Trigger>
 							<Select.Content>
 								<Select.Item value="" label="Nenurodyta">Nenurodyta</Select.Item>
@@ -253,10 +263,12 @@
 						</Select.Root>
 					</div>
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-						<div class="space-y-1.5">
-							<Label for="cpname">Pavadinimas (banke)</Label>
-							<Input id="cpname" bind:value={form.counterparty_name} />
-						</div>
+						{#if t.counterparty_name}
+							<div class="min-w-0 space-y-1.5">
+								<Label for="cpname">Pavadinimas banke</Label>
+								<Input id="cpname" value={form.counterparty_name} readonly />
+							</div>
+						{/if}
 						<div class="space-y-1.5">
 							<Label for="iban">IBAN</Label>
 							<Input id="iban" bind:value={form.counterparty_iban} maxlength={34} />

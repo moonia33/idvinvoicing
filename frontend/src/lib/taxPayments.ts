@@ -1,6 +1,6 @@
 import { api } from '#lib/api';
 import { fmtDate, fmtEur } from '#lib/format';
-import type { TaxDuplicates, TaxKind, Transfer } from '#lib/types';
+import type { Contact, TaxDuplicates, TaxKind, Transfer } from '#lib/types';
 
 export const TAX_LABELS: Record<TaxKind, string> = { gpm: 'GPM', vsd: 'VSD', psd: 'PSD' };
 export const TAX_INSTITUTIONS: Record<TaxKind, 'vmi' | 'sodra'> = {
@@ -70,4 +70,11 @@ export async function taxFromTransfer(
 		else return null;
 	}
 	return api<Transfer>(`/transfers/${t.id}/ledger`, { method: 'POST', body });
+}
+
+/** Mokėjimo kontragentai: gautiems – klientai, sumokėtiems – tiekėjai ir VMI / Sodra. */
+export async function paymentContacts(direction: 'in' | 'out'): Promise<Contact[]> {
+	if (direction === 'in') return api<Contact[]>('/clients');
+	const all = await api<Contact[]>('/counterparties');
+	return all.filter((c) => c.is_supplier || c.institution);
 }
