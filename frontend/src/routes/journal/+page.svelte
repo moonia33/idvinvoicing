@@ -217,8 +217,9 @@
 								></Table.Cell
 							>
 							<Table.Cell>{r.description} {r.deductible ? '·atsk.' : ''}</Table.Cell>
-							<Table.Cell class="max-w-[16rem] truncate" title={r.counterparty}
-								>{r.counterparty}</Table.Cell
+							<Table.Cell class="min-w-[8rem] whitespace-normal" title={r.counterparty}
+								><span class="line-clamp-2 [overflow-wrap:anywhere]">{r.counterparty}</span
+								></Table.Cell
 							>
 							<Table.Cell class="text-right">{fmtEur(r.amount)}</Table.Cell>
 						</Table.Row>
@@ -234,8 +235,9 @@
 							></Table.Cell
 						>
 						<Table.Cell>{r.description} {r.deductible ? '·atsk.' : ''}</Table.Cell>
-						<Table.Cell class="max-w-[16rem] truncate" title={r.counterparty}
-							>{r.counterparty}</Table.Cell
+						<Table.Cell class="min-w-[8rem] whitespace-normal" title={r.counterparty}
+							><span class="line-clamp-2 [overflow-wrap:anywhere]">{r.counterparty}</span
+							></Table.Cell
 						>
 						<Table.Cell class="text-right">{fmtEur(r.amount)}</Table.Cell>
 					</Table.Row>
@@ -266,8 +268,9 @@
 							? ` · ${en.tax_kind.toUpperCase()}`
 							: ''}
 					</Table.Cell>
-					<Table.Cell class="max-w-[16rem] truncate" title={en.counterparty}
-						>{en.counterparty}</Table.Cell
+					<Table.Cell class="min-w-[8rem] whitespace-normal" title={en.counterparty}
+						><span class="line-clamp-2 [overflow-wrap:anywhere]">{en.counterparty}</span
+						></Table.Cell
 					>
 					<Table.Cell
 						>{en.currency}{en.currency === 'PLN' ? ` @${en.exchange_rate}` : ''}</Table.Cell
