@@ -1,8 +1,9 @@
 """Sąskaitos iš gautų mokėjimų (pvz. avansinių pavedimų, kai sąskaita išrašoma vėliau)."""
 
+import logging
 from datetime import date
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Max
 from ninja.errors import HttpError
 
@@ -10,6 +11,8 @@ from apps.invoicing.models import Counterparty, Invoice, Service
 from apps.invoicing.services import default_series_code, issue_invoice
 from apps.payments.models import MoneyTransfer
 from apps.tenancy.models import SellerProfile
+
+logger = logging.getLogger(__name__)
 
 ISSUED = (Invoice.Status.ISSUED, Invoice.Status.PARTIALLY_PAID, Invoice.Status.PAID)
 
@@ -50,7 +53,7 @@ def allocate_source(invoice: Invoice) -> None:
     if transfer is None or transfer.ignored:
         return
     if transfer.ledger_entry_id:
-        raise HttpError(400, "Mokėjimas jau įtrauktas į žurnalą – pirmiausia pašalinkite jį iš žurnalo")
+        raise HttpError(400, "Mokėjimas jau įtrauktas į žurnalą – pašalinkite jį iš žurnalo")
     amount = min(transfer.unallocated, invoice.total)
     if amount > 0 and invoice.currency == transfer.currency:
         allocate(transfer, amount, invoice_id=invoice.id)
@@ -113,6 +116,11 @@ def auto_invoice(tenant, transfers: list[MoneyTransfer]) -> int:
             continue
         if not can_invoice(t):
             continue
-        create_from_transfer(t, issue=mode == SellerProfile.AutoInvoiceMode.ISSUE)
+        try:
+            with transaction.atomic():
+                create_from_transfer(t, issue=mode == SellerProfile.AutoInvoiceMode.ISSUE)
+        except (HttpError, IntegrityError, ValueError):
+            logger.warning("Nepavyko sukurti sąskaitos iš mokėjimo %s", t.pk, exc_info=True)
+            continue
         count += 1
     return count

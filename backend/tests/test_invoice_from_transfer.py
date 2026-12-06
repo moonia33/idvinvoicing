@@ -156,3 +156,24 @@ def test_foreign_currency_not_invoiced(api_client, tenant, client_cp):
     t = transfer(tenant, counterparty=client_cp, currency="PLN")
     r = post_json(api_client, f"/api/v1/transfers/{t.id}/invoice", {})
     assert r.status_code == 400
+
+
+def test_issue_draft_keeps_saved_due_date(api_client, tenant, client_cp):
+    set_mode(tenant, "draft")
+    upload(api_client, xml_two_payments())
+    draft = Invoice.objects.get(tenant=tenant, total=Decimal("80.00"))
+    Invoice.objects.filter(pk=draft.pk).update(due_date=date(2026, 2, 1))
+    r = post_json(api_client, f"/api/v1/invoices/{draft.id}/issue", {})
+    assert r.status_code == 200, r.content
+    assert r.json()["due_date"] == "2026-02-01"
+
+
+def test_import_survives_number_collision(api_client, tenant, client_cp):
+    other = Counterparty.objects.create(tenant=tenant, name="Kitas")
+    make_invoice(tenant, other, 10, day=4)
+    taken = make_invoice(tenant, other, 10, day=4)
+    Invoice.objects.filter(pk=taken.pk).update(number=taken.number + 1)  # rankinė korekcija
+    set_mode(tenant, "issue")
+    body = upload(api_client, xml_two_payments())
+    assert body["created_count"] == 4
+    assert MoneyTransfer.objects.filter(tenant=tenant).count() == 4
