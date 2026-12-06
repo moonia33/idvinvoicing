@@ -172,7 +172,7 @@
 					</Table.Cell>
 					<Table.Cell class="min-w-[8rem] text-sm whitespace-normal text-muted-foreground">
 						<span class="line-clamp-2 [overflow-wrap:anywhere]">
-							{#if t.doc_number}<span class="font-medium text-foreground">{t.doc_number}</span>{' '}
+							{#if t.doc_number}<span class="mr-1 font-medium text-foreground">{t.doc_number}</span>
 							{/if}{t.allocations.map((a) => a.document_label).join(', ') ||
 								t.ledger_label ||
 								t.reference ||
