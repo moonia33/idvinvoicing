@@ -145,6 +145,9 @@
 				method: 'PUT',
 				body: {
 					...form,
+					// Ranka įvestame mokėjime senas laisvas pavadinimas nebereikalingas, kai kontragentas pasirinktas.
+					counterparty_name:
+						t?.source !== 'import' && form.counterparty_id ? '' : form.counterparty_name,
 					counterparty_id: form.counterparty_id ? Number(form.counterparty_id) : null
 				}
 			})
