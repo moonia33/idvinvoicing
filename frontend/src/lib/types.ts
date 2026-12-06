@@ -42,6 +42,7 @@ export interface Profile {
 	vsd_holiday: boolean;
 	sodra_exempt: boolean;
 	activity_start: string | null;
+	auto_invoice_mode: 'off' | 'draft' | 'issue';
 	logo?: string;
 }
 
@@ -54,6 +55,7 @@ export interface Contact {
 	address: string;
 	is_client: boolean;
 	is_supplier: boolean;
+	default_service_id: number | null;
 }
 
 export interface InvoiceLine {
@@ -306,6 +308,9 @@ export interface Transfer {
 	allocated_total: string;
 	unallocated: string;
 	allocations: TransferAllocation[];
+	source_invoice_id: number | null;
+	source_invoice_label: string;
+	can_invoice: boolean;
 }
 
 export interface OpenDocument {
@@ -359,6 +364,7 @@ export interface ImportResult {
 	unsupported_count: number;
 	created_count: number;
 	auto_allocated_count: number;
+	auto_invoiced_count: number;
 }
 
 export interface SuggestedDoc {

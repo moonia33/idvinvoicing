@@ -399,6 +399,7 @@ def preview_statements(tenant, statements) -> dict:
 
 def import_statements(tenant, user, statements, *, file_name: str, ignored_ids: set[str]):
     """Įrašo naujas operacijas kaip nesudengtus mokėjimus. Kartotinis importas saugus."""
+    from apps.invoicing.from_transfer import auto_invoice
     from apps.payments.matching import auto_allocate
     from apps.payments.models import BankImport
 
@@ -452,6 +453,7 @@ def import_statements(tenant, user, statements, *, file_name: str, ignored_ids: 
             bi.duplicate_count = sum(1 for r in rows if r["duplicate"])
             bi.save(update_fields=["created_count", "duplicate_count"])
         preview["auto_allocated_count"] = auto_allocate(tenant, new_transfers)
+        preview["auto_invoiced_count"] = auto_invoice(tenant, new_transfers)
     preview["created_count"] = created
     preview["new_count"] = 0
     return preview

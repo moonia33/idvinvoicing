@@ -13,6 +13,12 @@ class AllocationIn(Schema):
     exchange_rate: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=6)
 
 
+class TransferInvoiceIn(Schema):
+    client_id: int | None = None
+    service_id: int | None = None
+    issue: bool = False
+
+
 class TransferUpdateIn(Schema):
     date: dt.date
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
@@ -68,6 +74,9 @@ class TransferOut(Schema):
     allocated_total: Decimal
     unallocated: Decimal
     allocations: list[AllocationOut]
+    source_invoice_id: int | None = None
+    source_invoice_label: str = ""
+    can_invoice: bool = False
 
 
 class OpenDocumentOut(Schema):
@@ -121,6 +130,7 @@ class ImportResultOut(Schema):
     unsupported_count: int
     created_count: int = 0
     auto_allocated_count: int = 0
+    auto_invoiced_count: int = 0
 
 
 class SuggestedDocOut(Schema):

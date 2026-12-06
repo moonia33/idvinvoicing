@@ -9,6 +9,7 @@ from ninja import Router, Status
 from ninja.errors import HttpError
 
 from apps.core.models import DocumentSequence
+from apps.invoicing.from_transfer import allocate_source, source_issue_date
 from apps.invoicing.models import (
     Counterparty,
     Invoice,
@@ -35,6 +36,7 @@ from apps.invoicing.schemas import (
     ServiceOut,
 )
 from apps.invoicing.services import (
+    default_series_code,
     generate_cash_doc_pdf,
     generate_invoice_pdf,
     issue_invoice,
@@ -70,11 +72,18 @@ def list_clients(request):
     return Counterparty.objects.filter(tenant=current_tenant(request), is_client=True)
 
 
+def _check_default_service(tenant: Tenant, service_id: int | None) -> None:
+    if service_id is not None and not Service.objects.filter(tenant=tenant, id=service_id).exists():
+        raise HttpError(400, "Paslauga nerasta")
+
+
 @router.post("/clients", response={201: ContactOut})
 def create_client(request, data: ContactIn):
+    tenant = current_tenant(request)
     values = data.model_dump()
+    _check_default_service(tenant, values["default_service_id"])
     values["is_client"] = True
-    contact = Counterparty.objects.create(tenant=current_tenant(request), **values)
+    contact = Counterparty.objects.create(tenant=tenant, **values)
     return Status(201, contact)
 
 
@@ -85,8 +94,10 @@ def get_client_view(request, client_id: int):
 
 @router.put("/clients/{client_id}", response=ContactOut)
 def update_client(request, client_id: int, data: ContactIn):
-    client = get_client(current_tenant(request), client_id)
+    tenant = current_tenant(request)
+    client = get_client(tenant, client_id)
     values = data.model_dump()
+    _check_default_service(tenant, values["default_service_id"])
     if not values["is_client"] and not values["is_supplier"]:
         # flag'ai nenurodyti (seni klientai) – paliekame esamus
         values["is_client"] = client.is_client
@@ -171,12 +182,7 @@ def delete_service(request, service_id: int):
 # --- Invoice series ---
 
 
-def _default_series_code(tenant: Tenant) -> str:
-    default = tenant.invoice_series_set.filter(is_default=True).first()
-    if default:
-        return default.code
-    profile = getattr(tenant, "profile", None)
-    return (profile.invoice_series if profile else None) or "SF"
+_default_series_code = default_series_code
 
 
 def _check_series(tenant: Tenant, code: str) -> None:
@@ -392,12 +398,20 @@ def issue_invoice_view(request, invoice_id: int, data: IssueIn):
     if data.series:
         _check_series(tenant, data.series)
         invoice.series = data.series
-    issue_date = data.issue_date or date.today()
+    transfer = invoice.source_transfer
+    if transfer is not None:
+        issue_date = data.issue_date or source_issue_date(invoice, transfer.date)
+        due_date = data.due_date or issue_date
+    else:
+        issue_date = data.issue_date or date.today()
+        due_date = data.due_date
     _guard_chronology(tenant, invoice.series, issue_date.year, issue_date, None, invoice.id)
-    try:
-        issue_invoice(invoice, issue_date, data.due_date)
-    except ValueError as e:
-        raise HttpError(400, str(e)) from e
+    with transaction.atomic():
+        try:
+            issue_invoice(invoice, issue_date, due_date)
+        except ValueError as e:
+            raise HttpError(400, str(e)) from e
+        allocate_source(invoice)
     return get_invoice(tenant, invoice.id)
 
 

@@ -33,7 +33,8 @@
 		pension_accrual: false,
 		vsd_holiday: false,
 		sodra_exempt: false,
-		activity_start: null as string | null
+		activity_start: null as string | null,
+		auto_invoice_mode: 'off'
 	});
 	let smtp = $state({
 		host: '',
@@ -103,6 +104,11 @@
 
 	const BASIS: Record<string, string> = { cash: 'Pinigų principas', accrual: 'Kaupimo principas' };
 	const DED: Record<string, string> = { pct30: '30% pajamų', actual: 'Faktinės išlaidos' };
+	const AUTO_INVOICE: Record<string, string> = {
+		off: 'Nekurti',
+		draft: 'Kurti juodraščius',
+		issue: 'Išrašyti iškart'
+	};
 
 	onMount(async () => {
 		try {
@@ -317,6 +323,23 @@
 							</Select.Content>
 						</Select.Root>
 					</div>
+				</div>
+				<div class="space-y-1.5">
+					<Label>Sąskaitos iš gautų mokėjimų (importuojant)</Label>
+					<Select.Root type="single" bind:value={profile.auto_invoice_mode}>
+						<Select.Trigger class="sm:max-w-xs"
+							>{AUTO_INVOICE[profile.auto_invoice_mode]}</Select.Trigger
+						>
+						<Select.Content>
+							{#each Object.entries(AUTO_INVOICE) as [v, l] (v)}<Select.Item value={v} label={l}
+									>{l}</Select.Item
+								>{/each}
+						</Select.Content>
+					</Select.Root>
+					<p class="text-xs text-muted-foreground">
+						Tik klientams, kuriems nurodyta numatytoji paslauga. Sąskaitos data – mokėjimo data, o
+						jei serijoje jau yra vėlesnė sąskaita, – tos sąskaitos data.
+					</p>
 				</div>
 				<div class="max-w-xs space-y-1.5">
 					<Label>Veiklos pradžios data</Label>

@@ -73,6 +73,7 @@ class ProfileIn(Schema):
     vsd_holiday: bool = False
     sodra_exempt: bool = False
     activity_start: date | None = None
+    auto_invoice_mode: SellerProfile.AutoInvoiceMode = SellerProfile.AutoInvoiceMode.OFF
 
 
 class ProfileOut(ProfileIn):

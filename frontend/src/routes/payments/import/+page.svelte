@@ -122,6 +122,9 @@
 					{#if result.auto_allocated_count}
 						Automatiškai sudengta pagal sąskaitos numerį: {result.auto_allocated_count}.
 					{/if}
+					{#if result.auto_invoiced_count}
+						Sukurta sąskaitų iš mokėjimų: {result.auto_invoiced_count}.
+					{/if}
 				</p>
 				<p class="text-sm text-muted-foreground">
 					Naujos operacijos yra „Nesudengtos“. Atidarykite jas ir sudenkite su sąskaitomis arba

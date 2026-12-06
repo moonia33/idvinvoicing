@@ -14,6 +14,7 @@ class ContactIn(Schema):
     address: str = ""
     is_client: bool = False
     is_supplier: bool = False
+    default_service_id: int | None = None
 
 
 class ContactOut(ContactIn):

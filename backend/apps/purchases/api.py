@@ -51,7 +51,7 @@ def list_suppliers(request):
 
 @router.post("/suppliers", response={201: ContactOut})
 def create_supplier(request, data: ContactIn):
-    values = data.model_dump()
+    values = data.model_dump(exclude={"default_service_id"})
     values["is_supplier"] = True
     contact = Counterparty.objects.create(tenant=current_tenant(request), **values)
     return Status(201, contact)
@@ -65,7 +65,7 @@ def get_supplier_view(request, supplier_id: int):
 @router.put("/suppliers/{supplier_id}", response=ContactOut)
 def update_supplier(request, supplier_id: int, data: ContactIn):
     supplier = get_supplier(current_tenant(request), supplier_id)
-    values = data.model_dump()
+    values = data.model_dump(exclude={"default_service_id"})
     if not values["is_client"] and not values["is_supplier"]:
         values["is_client"] = supplier.is_client
         values["is_supplier"] = supplier.is_supplier
