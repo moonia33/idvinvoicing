@@ -2,7 +2,8 @@ import json
 from datetime import date
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, Value
+from django.db.models.functions import Replace, Upper
 from django.shortcuts import get_object_or_404
 from ninja import File, Form, Router, Status
 from ninja.errors import HttpError
@@ -17,6 +18,7 @@ from apps.payments.schemas import (
     ImportResultOut,
     LedgerFromTransferIn,
     OpenDocumentOut,
+    TransferCounterpartyIn,
     TransferIn,
     TransferInvoiceIn,
     TransferOut,
@@ -26,6 +28,7 @@ from apps.payments.schemas import (
 from apps.payments.services import (
     OPEN_INVOICE,
     OPEN_PURCHASE,
+    _norm_name,
     allocate,
     allocation_doc_number,
     assign_cash_doc,
@@ -430,6 +433,55 @@ def invoice_from_transfer(request, transfer_id: int, data: TransferInvoiceIn):
         get_object_or_404(Service, tenant=tenant, id=data.service_id) if data.service_id else None
     )
     create_from_transfer(transfer, client=client, service=service, issue=data.issue)
+    return Status(201, _out(_get(tenant, transfer_id)))
+
+
+def _contact_by_iban(tenant: Tenant, iban: str, name: str) -> Counterparty | None:
+    """Esamas kontaktas su tuo IBAN: to paties pavadinimo arba vienintelis."""
+    candidates = list(
+        Counterparty.objects.filter(tenant=tenant)
+        .annotate(norm_iban=Upper(Replace("iban", Value(" "), Value(""))))
+        .filter(norm_iban=iban)
+        .order_by("id")
+    )
+    named = [c for c in candidates if _norm_name(c.name) == _norm_name(name)]
+    if named:
+        return named[0]
+    return candidates[0] if len(candidates) == 1 else None
+
+
+@router.post("/transfers/{transfer_id}/counterparty", response={201: TransferOut})
+def counterparty_from_transfer(request, transfer_id: int, data: TransferCounterpartyIn):
+    """Kontragentas iš banko duomenų: esamas su tuo pačiu IBAN arba naujas."""
+    tenant = current_tenant(request)
+    transfer = _get(tenant, transfer_id)
+    if transfer.counterparty_id is not None:
+        raise HttpError(400, "Mokėjimui kontragentas jau priskirtas")
+    name = data.name.strip()
+    if not name:
+        raise HttpError(400, "Nurodykite pavadinimą")
+    role = "is_client" if transfer.direction == MoneyTransfer.Direction.IN else "is_supplier"
+    raw_iban = data.iban if data.iban is not None else transfer.counterparty_iban
+    iban = raw_iban.replace(" ", "").upper()
+    valid_iban = len(iban) >= 15 and iban[:2].isalpha()
+    with transaction.atomic():
+        contact = _contact_by_iban(tenant, iban, name) if valid_iban else None
+        if contact is None:
+            contact = Counterparty.objects.create(
+                tenant=tenant,
+                name=name,
+                code=data.code.strip(),
+                email=data.email.strip(),
+                address=data.address.strip(),
+                iban=iban if valid_iban else "",
+                is_client=role == "is_client",
+                is_supplier=role == "is_supplier",
+            )
+        elif not getattr(contact, role):
+            setattr(contact, role, True)
+            contact.save(update_fields=[role])
+        transfer.counterparty = contact
+        transfer.save(update_fields=["counterparty"])
     return Status(201, _out(_get(tenant, transfer_id)))
 
 
