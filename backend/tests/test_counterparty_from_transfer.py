@@ -59,3 +59,25 @@ def test_rejects_already_assigned_and_blank_name(api_client, tenant, other_tenan
     assert post_json(api_client, url(t2), {"name": "   "}).status_code == 400
     foreign = transfer(other_tenant)
     assert post_json(api_client, url(foreign), {"name": "Y"}).status_code == 404
+
+
+def test_formatted_iban_reused(api_client, tenant):
+    existing = Counterparty.objects.create(
+        tenant=tenant, name="Rasa", iban="LT16 7300 0100 0132 8377"
+    )
+    t = transfer(tenant, counterparty_iban=IBAN)
+    r = post_json(api_client, url(t), {"name": "Rasa Viskantaitė"})
+    assert r.json()["counterparty_id"] == existing.id
+
+
+def test_shared_iban_picks_by_name_or_creates(api_client, tenant):
+    Counterparty.objects.create(tenant=tenant, name="Jonas Jonaitis", iban=IBAN)
+    rasa = Counterparty.objects.create(tenant=tenant, name="Rasa Viskantaitė", iban=IBAN)
+    t = transfer(tenant, counterparty_iban=IBAN)
+    assert (
+        post_json(api_client, url(t), {"name": "RASA VISKANTAITĖ"}).json()["counterparty_id"]
+        == rasa.id
+    )
+    t2 = transfer(tenant, counterparty_iban=IBAN)
+    new_id = post_json(api_client, url(t2), {"name": "Ona Onaitė"}).json()["counterparty_id"]
+    assert Counterparty.objects.get(id=new_id).name == "Ona Onaitė"
