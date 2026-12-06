@@ -57,11 +57,14 @@ export async function taxFromTransfer(
 		deductible: kind !== 'gpm'
 	};
 	const dup = await findDuplicates(kind, t.amount, t.date, { transfer_id: t.id });
-	const entry = dup.entries[0];
-	if (entry) {
-		const label = `${TAX_LABELS[kind]} įmoka ${fmtDate(entry.date)}, ${fmtEur(entry.amount)}`;
-		if (confirm(`Žurnale jau įvesta ${label}.\nSusieti mokėjimą su ja (naujas įrašas nekuriamas)?`))
-			body.link_entry_id = entry.id;
+	if (dup.entries.length) {
+		const entry = dup.entries.find((e) => {
+			const label = `${TAX_LABELS[kind]} įmoka ${fmtDate(e.date)}, ${fmtEur(e.amount)}`;
+			return confirm(
+				`Žurnale jau įvesta ${label}.\nSusieti mokėjimą su ja (naujas įrašas nekuriamas)?`
+			);
+		});
+		if (entry) body.link_entry_id = entry.id;
 		else if (confirm('Sukurti atskirą įrašą? Tada ši įmoka bus įskaityta du kartus.'))
 			body.confirm_duplicate = true;
 		else return null;
