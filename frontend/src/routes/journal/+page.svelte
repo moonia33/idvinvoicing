@@ -280,9 +280,9 @@
 </Card.Root>
 
 <Dialog.Root bind:open>
-	<Dialog.Content>
+	<Dialog.Content class="sm:max-w-lg">
 		<Dialog.Header><Dialog.Title>Naujas žurnalo įrašas</Dialog.Title></Dialog.Header>
-		<form onsubmit={saveEntry} class="space-y-3">
+		<form onsubmit={saveEntry} class="min-w-0 space-y-3">
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Tipas</Label>

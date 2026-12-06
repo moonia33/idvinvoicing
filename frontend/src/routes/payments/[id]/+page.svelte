@@ -242,7 +242,10 @@
 						<Label>Kontragentas</Label>
 						<Select.Root type="single" bind:value={form.counterparty_id}>
 							<Select.Trigger class="w-full">
-								{contacts.find((c) => String(c.id) === form.counterparty_id)?.name ?? 'Nenurodyta'}
+								<span class="truncate"
+									>{contacts.find((c) => String(c.id) === form.counterparty_id)?.name ??
+										'Nenurodyta'}</span
+								>
 							</Select.Trigger>
 							<Select.Content>
 								<Select.Item value="" label="Nenurodyta">Nenurodyta</Select.Item>
@@ -253,10 +256,12 @@
 						</Select.Root>
 					</div>
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-						<div class="space-y-1.5">
-							<Label for="cpname">Pavadinimas (banke)</Label>
-							<Input id="cpname" bind:value={form.counterparty_name} />
-						</div>
+						{#if t.counterparty_name}
+							<div class="min-w-0 space-y-1.5">
+								<Label for="cpname">Pavadinimas banke</Label>
+								<Input id="cpname" value={form.counterparty_name} readonly />
+							</div>
+						{/if}
 						<div class="space-y-1.5">
 							<Label for="iban">IBAN</Label>
 							<Input id="iban" bind:value={form.counterparty_iban} maxlength={34} />

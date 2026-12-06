@@ -37,7 +37,6 @@
 	let currency = $state<'EUR' | 'PLN'>('EUR');
 	let method = $state<PaymentMethod>('bank');
 	let counterpartyId = $state('');
-	let counterpartyName = $state('');
 	let reference = $state('');
 	let note = $state('');
 	let ignored = $state(false);
@@ -135,7 +134,6 @@
 					currency,
 					method,
 					counterparty_id: counterpartyId ? Number(counterpartyId) : null,
-					counterparty_name: counterpartyId ? '' : counterpartyName,
 					reference,
 					note,
 					ignored,
@@ -234,7 +232,10 @@
 					<Label>{direction === 'in' ? 'Mokėtojas (klientas)' : 'Gavėjas (tiekėjas)'}</Label>
 					<Select.Root type="single" value={counterpartyId} onValueChange={pickCounterparty}>
 						<Select.Trigger class="w-full">
-							{contacts.find((c) => String(c.id) === counterpartyId)?.name ?? 'Visi / nenurodyta'}
+							<span class="truncate"
+								>{contacts.find((c) => String(c.id) === counterpartyId)?.name ??
+									'Visi / nenurodyta'}</span
+							>
 						</Select.Trigger>
 						<Select.Content>
 							<Select.Item value="" label="Visi / nenurodyta">Visi / nenurodyta</Select.Item>
@@ -244,12 +245,6 @@
 						</Select.Content>
 					</Select.Root>
 				</div>
-				{#if !counterpartyId}
-					<div class="space-y-1.5">
-						<Label for="cpname">Kontragento pavadinimas</Label>
-						<Input id="cpname" bind:value={counterpartyName} placeholder="Pvz. Sodra, VMI" />
-					</div>
-				{/if}
 				<div class="space-y-1.5">
 					<Label for="reference">Mokėjimo paskirtis</Label>
 					<Input id="reference" bind:value={reference} maxlength={500} />
