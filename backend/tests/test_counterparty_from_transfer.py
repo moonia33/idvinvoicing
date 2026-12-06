@@ -81,3 +81,9 @@ def test_shared_iban_picks_by_name_or_creates(api_client, tenant):
     t2 = transfer(tenant, counterparty_iban=IBAN)
     new_id = post_json(api_client, url(t2), {"name": "Ona Onaitė"}).json()["counterparty_id"]
     assert Counterparty.objects.get(id=new_id).name == "Ona Onaitė"
+
+
+def test_iban_from_form_overrides_bank(api_client, tenant):
+    t = transfer(tenant, counterparty_iban="LT000")
+    r = post_json(api_client, url(t), {"name": "Rasa", "iban": "lt16 7300 0100 0132 8377"})
+    assert Counterparty.objects.get(id=r.json()["counterparty_id"]).iban == IBAN

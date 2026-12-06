@@ -24,6 +24,7 @@ class TransferCounterpartyIn(Schema):
     code: str = Field(default="", max_length=50)
     email: str = Field(default="", max_length=254)
     address: str = Field(default="", max_length=300)
+    iban: str | None = Field(default=None, max_length=34)
 
 
 class TransferUpdateIn(Schema):

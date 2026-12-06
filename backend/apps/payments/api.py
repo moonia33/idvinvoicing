@@ -461,7 +461,8 @@ def counterparty_from_transfer(request, transfer_id: int, data: TransferCounterp
     if not name:
         raise HttpError(400, "Nurodykite pavadinimą")
     role = "is_client" if transfer.direction == MoneyTransfer.Direction.IN else "is_supplier"
-    iban = transfer.counterparty_iban.replace(" ", "").upper()
+    raw_iban = data.iban if data.iban is not None else transfer.counterparty_iban
+    iban = raw_iban.replace(" ", "").upper()
     valid_iban = len(iban) >= 15 and iban[:2].isalpha()
     with transaction.atomic():
         contact = _contact_by_iban(tenant, iban, name) if valid_iban else None

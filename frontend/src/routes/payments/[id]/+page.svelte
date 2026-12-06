@@ -113,13 +113,21 @@
 
 	async function createContact(e: SubmitEvent) {
 		e.preventDefault();
+		const unsaved = { ...form };
 		await run(() =>
 			api<Transfer>(`/transfers/${id}/counterparty`, {
 				method: 'POST',
-				body: { name: newContact.name, code: newContact.code, email: newContact.email }
+				body: {
+					name: newContact.name,
+					code: newContact.code,
+					email: newContact.email,
+					iban: unsaved.counterparty_iban
+				}
 			})
 		);
 		if (error) return;
+		// Neišsaugoti formos pakeitimai išlaikomi, keičiasi tik kontragentas.
+		form = { ...unsaved, counterparty_id: t?.counterparty_id ? String(t.counterparty_id) : '' };
 		newContact.open = false;
 		contacts = await paymentContacts(t?.direction === 'out' ? 'out' : 'in');
 		if (t?.direction === 'in' && t.counterparty_id) pickClient(String(t.counterparty_id));
@@ -576,7 +584,7 @@
 		<Dialog.Header>
 			<Dialog.Title>Naujas {contactRole()}</Dialog.Title>
 			<Dialog.Description>
-				IBAN {t?.counterparty_iban || '—'} bus įsimintas, kad kiti mokėjimai būtų atpažinti.
+				IBAN {form.counterparty_iban || '—'} bus įsimintas, kad kiti mokėjimai būtų atpažinti.
 			</Dialog.Description>
 		</Dialog.Header>
 		<form onsubmit={createContact} class="min-w-0 space-y-3">
