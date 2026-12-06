@@ -50,6 +50,19 @@ def test_profile_upsert(api_client, tenant):
     assert api_client.get("/api/v1/profile").json()["accounting_basis"] == "accrual"
 
 
+def test_profile_iv_certificate_fields(api_client, tenant):
+    data = {
+        "seller_name": "Tomas IV",
+        "iv_certificate_no": "123456",
+        "evrk_code": "620100",
+        "evrk_name": "Kompiuterių programavimo veikla",
+    }
+    resp = api_client.put("/api/v1/profile", data, content_type="application/json")
+    assert resp.status_code == 200
+    out = api_client.get("/api/v1/profile").json()
+    assert {k: out[k] for k in data} == data
+
+
 def test_profile_logo_upload_and_delete(api_client, tenant):
     resp = api_client.post("/api/v1/profile/logo", {"file": io.BytesIO(_png())}, format="multipart")
     assert resp.status_code == 200
@@ -63,3 +76,9 @@ def test_profile_logo_upload_and_delete(api_client, tenant):
     resp = api_client.delete("/api/v1/profile/logo")
     assert resp.status_code == 200
     assert resp.json()["logo"] == ""
+
+
+def test_profile_rejects_overlong_activity_name(api_client, tenant):
+    data = {"seller_name": "Tomas IV", "evrk_name": "x" * 301}
+    resp = api_client.put("/api/v1/profile", data, content_type="application/json")
+    assert resp.status_code == 422

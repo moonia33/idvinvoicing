@@ -24,7 +24,9 @@ export interface Member {
 
 export interface Profile {
 	seller_name: string;
-	activity_code: string;
+	iv_certificate_no: string;
+	evrk_code: string;
+	evrk_name: string;
 	personal_code: string;
 	vat_code: string;
 	address: string;

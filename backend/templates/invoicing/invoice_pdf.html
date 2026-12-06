@@ -47,7 +47,7 @@
         {% if profile %}
           {% if profile.logo %}<img src="{{ profile.logo }}" style="max-width:150px;max-height:70px;display:block;margin-bottom:6px;">{% endif %}
           <strong>{{ profile.seller_name }}</strong><br>
-          {% if profile.activity_code %}Veiklos kodas: {{ profile.activity_code }}<br>{% endif %}
+          {% if profile.iv_certificate_no %}IV pažymos Nr.: {{ profile.iv_certificate_no }}<br>{% endif %}
           {% if profile.personal_code %}Asmens kodas: {{ profile.personal_code }}<br>{% endif %}
           {% if profile.address %}{{ profile.address }}<br>{% endif %}
           {% if profile.email %}{{ profile.email }}<br>{% endif %}

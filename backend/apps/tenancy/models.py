@@ -57,7 +57,9 @@ class SellerProfile(models.Model):
 
     tenant = models.OneToOneField(Tenant, on_delete=models.CASCADE, related_name="profile")
     seller_name = models.CharField(max_length=200)
-    activity_code = models.CharField("Veiklos kodas / IV nr.", max_length=50, blank=True)
+    iv_certificate_no = models.CharField("IV pažymos nr.", max_length=50, blank=True)
+    evrk_code = models.CharField("Veiklos kodas (EVRK)", max_length=10, blank=True)
+    evrk_name = models.CharField("Veiklos pavadinimas", max_length=300, blank=True)
     personal_code = models.CharField("Asmens kodas", max_length=20, blank=True)
     vat_code = models.CharField("PVM kodas", max_length=20, blank=True)
     address = models.CharField(max_length=300, blank=True)
