@@ -143,8 +143,8 @@
 </div>
 
 <Card.Root>
-	<Table.Root>
-		<Table.Header>
+	<Table.Root containerClass="max-h-[calc(100dvh-12rem)] overflow-auto">
+		<Table.Header class="sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--border)]">
 			<Table.Row>
 				<Table.Head>Data</Table.Head>
 				<Table.Head>Kontragentas</Table.Head>
@@ -162,7 +162,9 @@
 					onclick={() => goto(resolve('/payments/[id]', { id: String(t.id) }))}
 				>
 					<Table.Cell class="whitespace-nowrap">{fmtDate(t.date)}</Table.Cell>
-					<Table.Cell class="font-medium">{t.counterparty_display || '–'}</Table.Cell>
+					<Table.Cell class="max-w-[16rem] truncate font-medium" title={t.counterparty_display}
+						>{t.counterparty_display || '–'}</Table.Cell
+					>
 					<Table.Cell class="max-w-xs truncate text-sm text-muted-foreground">
 						{#if t.doc_number}<span class="font-medium text-foreground">{t.doc_number}</span>
 						{/if}{t.allocations.map((a) => a.document_label).join(', ') ||
