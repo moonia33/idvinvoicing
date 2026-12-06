@@ -47,8 +47,10 @@ def allocate_source(invoice: Invoice) -> None:
     from apps.payments.services import allocate
 
     transfer = invoice.source_transfer
-    if transfer is None or transfer.ignored or transfer.ledger_entry_id:
+    if transfer is None or transfer.ignored:
         return
+    if transfer.ledger_entry_id:
+        raise HttpError(400, "Mokėjimas jau įtrauktas į žurnalą – pirmiausia pašalinkite jį iš žurnalo")
     amount = min(transfer.unallocated, invoice.total)
     if amount > 0 and invoice.currency == transfer.currency:
         allocate(transfer, amount, invoice_id=invoice.id)
