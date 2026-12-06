@@ -138,6 +138,11 @@
 		}
 	}
 
+	const recipientChanged = () =>
+		t?.source !== 'import' &&
+		!!form.counterparty_id &&
+		form.counterparty_id !== String(t?.counterparty_id ?? '');
+
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
 		await run(() =>
@@ -145,9 +150,8 @@
 				method: 'PUT',
 				body: {
 					...form,
-					// Ranka įvestame mokėjime senas laisvas pavadinimas nebereikalingas, kai kontragentas pasirinktas.
-					counterparty_name:
-						t?.source !== 'import' && form.counterparty_id ? '' : form.counterparty_name,
+					// Ranka įvestame mokėjime pakeitus kontragentą senas laisvas pavadinimas išvalomas.
+					counterparty_name: recipientChanged() ? '' : form.counterparty_name,
 					counterparty_id: form.counterparty_id ? Number(form.counterparty_id) : null
 				}
 			})
