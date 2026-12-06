@@ -192,8 +192,8 @@
 {/if}
 
 <Card.Root class="mb-6">
-	<Table.Root>
-		<Table.Header>
+	<Table.Root containerClass="max-h-[max(20rem,calc(100dvh-12rem))] overflow-auto">
+		<Table.Header class="sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--border)]">
 			<Table.Row>
 				<Table.Head>Data</Table.Head><Table.Head>Tipas</Table.Head><Table.Head>Aprašymas</Table.Head
 				>
@@ -217,7 +217,9 @@
 								></Table.Cell
 							>
 							<Table.Cell>{r.description} {r.deductible ? '·atsk.' : ''}</Table.Cell>
-							<Table.Cell>{r.counterparty}</Table.Cell>
+							<Table.Cell class="max-w-[16rem] truncate" title={r.counterparty}
+								>{r.counterparty}</Table.Cell
+							>
 							<Table.Cell class="text-right">{fmtEur(r.amount)}</Table.Cell>
 						</Table.Row>
 					{/each}
@@ -232,7 +234,9 @@
 							></Table.Cell
 						>
 						<Table.Cell>{r.description} {r.deductible ? '·atsk.' : ''}</Table.Cell>
-						<Table.Cell>{r.counterparty}</Table.Cell>
+						<Table.Cell class="max-w-[16rem] truncate" title={r.counterparty}
+							>{r.counterparty}</Table.Cell
+						>
 						<Table.Cell class="text-right">{fmtEur(r.amount)}</Table.Cell>
 					</Table.Row>
 				{/each}
@@ -243,8 +247,8 @@
 
 <Card.Root>
 	<Card.Header><Card.Title class="text-base">Metų įrašai</Card.Title></Card.Header>
-	<Table.Root>
-		<Table.Header>
+	<Table.Root containerClass="max-h-[max(20rem,calc(100dvh-12rem))] overflow-auto">
+		<Table.Header class="sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--border)]">
 			<Table.Row>
 				<Table.Head>Data</Table.Head><Table.Head>Tipas</Table.Head><Table.Head
 					>Kontragentas</Table.Head
@@ -262,7 +266,9 @@
 							? ` · ${en.tax_kind.toUpperCase()}`
 							: ''}
 					</Table.Cell>
-					<Table.Cell>{en.counterparty}</Table.Cell>
+					<Table.Cell class="max-w-[16rem] truncate" title={en.counterparty}
+						>{en.counterparty}</Table.Cell
+					>
 					<Table.Cell
 						>{en.currency}{en.currency === 'PLN' ? ` @${en.exchange_rate}` : ''}</Table.Cell
 					>

@@ -5,12 +5,20 @@
 	let {
 		ref = $bindable(null),
 		class: className,
+		containerClass,
 		children,
 		...restProps
-	}: WithElementRef<HTMLTableAttributes> = $props();
+	}: WithElementRef<HTMLTableAttributes> & { containerClass?: string } = $props();
 </script>
 
-<div data-slot="table-container" class="relative w-full overflow-x-auto">
+<!-- svelte-ignore a11y_no_noninteractive_tabindex (slenkamas region, pasiekiamas klaviatūra) -->
+<div
+	data-slot="table-container"
+	class={cn('relative w-full overflow-x-auto', containerClass)}
+	role={containerClass ? 'region' : undefined}
+	aria-label={containerClass ? 'Lentelė' : undefined}
+	tabindex={containerClass ? 0 : undefined}
+>
 	<table
 		bind:this={ref}
 		data-slot="table"
