@@ -192,7 +192,7 @@
 {/if}
 
 <Card.Root class="mb-6">
-	<Table.Root containerClass="max-h-[calc(100dvh-12rem)] overflow-auto">
+	<Table.Root containerClass="max-h-[max(20rem,calc(100dvh-12rem))] overflow-auto">
 		<Table.Header class="sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--border)]">
 			<Table.Row>
 				<Table.Head>Data</Table.Head><Table.Head>Tipas</Table.Head><Table.Head>Aprašymas</Table.Head
@@ -247,7 +247,7 @@
 
 <Card.Root>
 	<Card.Header><Card.Title class="text-base">Metų įrašai</Card.Title></Card.Header>
-	<Table.Root containerClass="max-h-[calc(100dvh-12rem)] overflow-auto">
+	<Table.Root containerClass="max-h-[max(20rem,calc(100dvh-12rem))] overflow-auto">
 		<Table.Header class="sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--border)]">
 			<Table.Row>
 				<Table.Head>Data</Table.Head><Table.Head>Tipas</Table.Head><Table.Head
