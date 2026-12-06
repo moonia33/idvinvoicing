@@ -8,7 +8,8 @@ from ninja import File, Form, Router, Status
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
 
-from apps.invoicing.models import Counterparty, Invoice, Payment
+from apps.invoicing.from_transfer import active_source_invoice, can_invoice, create_from_transfer
+from apps.invoicing.models import Counterparty, Invoice, Payment, Service
 from apps.payments import camt, matching
 from apps.payments.models import MoneyTransfer
 from apps.payments.schemas import (
@@ -17,6 +18,7 @@ from apps.payments.schemas import (
     LedgerFromTransferIn,
     OpenDocumentOut,
     TransferIn,
+    TransferInvoiceIn,
     TransferOut,
     TransferSuggestionsOut,
     TransferUpdateIn,
@@ -46,7 +48,9 @@ def _qs(tenant: Tenant):
     return (
         MoneyTransfer.objects.filter(tenant=tenant)
         .select_related("counterparty", "ledger_entry")
-        .prefetch_related("invoice_allocations__invoice", "purchase_allocations__purchase")
+        .prefetch_related(
+            "invoice_allocations__invoice", "purchase_allocations__purchase", "source_invoices"
+        )
     )
 
 
@@ -55,6 +59,7 @@ def _purchase_label(p: Purchase) -> str:
 
 
 def _out(t: MoneyTransfer) -> dict:
+    source = active_source_invoice(t)
     allocations = [
         {
             "id": a.id,
@@ -107,6 +112,9 @@ def _out(t: MoneyTransfer) -> dict:
         "allocated_total": t.allocated_total,
         "unallocated": t.unallocated,
         "allocations": allocations,
+        "source_invoice_id": source.id if source else None,
+        "source_invoice_label": (source.full_number or "Juodraštis") if source else "",
+        "can_invoice": can_invoice(t),
     }
 
 
@@ -399,6 +407,18 @@ def add_allocation(request, transfer_id: int, data: AllocationIn):
         pur = Purchase.objects.select_related("supplier").get(id=data.purchase_id)
         matching.remember_counterparty(transfer, pur.supplier)
     return Status(201, _out(_get(tenant, transfer.id)))
+
+
+@router.post("/transfers/{transfer_id}/invoice", response={201: TransferOut})
+def invoice_from_transfer(request, transfer_id: int, data: TransferInvoiceIn):
+    tenant = current_tenant(request)
+    transfer = _get(tenant, transfer_id)
+    client = _counterparty(tenant, data.client_id)
+    service = (
+        get_object_or_404(Service, tenant=tenant, id=data.service_id) if data.service_id else None
+    )
+    create_from_transfer(transfer, client=client, service=service, issue=data.issue)
+    return Status(201, _out(_get(tenant, transfer_id)))
 
 
 @router.post("/transfers/{transfer_id}/ledger", response={201: TransferOut})

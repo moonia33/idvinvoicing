@@ -17,6 +17,14 @@ class Counterparty(models.Model):
     address = models.CharField(max_length=300, blank=True)
     is_client = models.BooleanField("Klientas", default=True)
     is_supplier = models.BooleanField("Tiekėjas", default=False)
+    default_service = models.ForeignKey(
+        "invoicing.Service",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Numatytoji paslauga (sąskaitoms iš mokėjimų)",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -92,6 +100,14 @@ class Invoice(models.Model):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
     notes = models.TextField(blank=True)
     total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    source_transfer = models.ForeignKey(
+        "payments.MoneyTransfer",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="source_invoices",
+        verbose_name="Sukurta iš mokėjimo",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

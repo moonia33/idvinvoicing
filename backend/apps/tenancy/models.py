@@ -51,6 +51,11 @@ class SellerProfile(models.Model):
         CASH = "cash", "Pinigų principas"
         ACCRUAL = "accrual", "Kaupimo principas"
 
+    class AutoInvoiceMode(models.TextChoices):
+        OFF = "off", "Nekurti"
+        DRAFT = "draft", "Kurti juodraščius"
+        ISSUE = "issue", "Išrašyti iškart"
+
     class DeductionsMethod(models.TextChoices):
         PCT30 = "pct30", "30% leidžiami atskaitymai"
         ACTUAL = "actual", "Faktinės išlaidos"
@@ -83,6 +88,12 @@ class SellerProfile(models.Model):
     vsd_holiday = models.BooleanField("Pirmoji veikla – VSD atostogos (iki 12 mėn.)", default=False)
     sodra_exempt = models.BooleanField(
         "Pensininkas / draustas valstybės lėšomis (VSD ir PSD nemokami)", default=False
+    )
+    auto_invoice_mode = models.CharField(
+        "Sąskaitos iš gautų mokėjimų (importuojant)",
+        max_length=10,
+        choices=AutoInvoiceMode.choices,
+        default=AutoInvoiceMode.OFF,
     )
     activity_start = models.DateField("Individualios veiklos pradžios data", null=True, blank=True)
     logo = models.TextField(

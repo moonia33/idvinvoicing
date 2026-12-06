@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { api } from '#lib/api';
-	import type { Contact, OpenDocument, PaymentMethod, Transfer } from '#lib/types';
+	import type { Contact, OpenDocument, PaymentMethod, Service, Transfer } from '#lib/types';
 	import {
 		fmtMoney,
 		fmtDate,
@@ -45,6 +45,29 @@
 	});
 	let error = $state('');
 	let saved = $state(false);
+	let services = $state<Service[]>([]);
+	let inv = $state({ client_id: '', service_id: '' });
+	const contactName = (cid: string) =>
+		contacts.find((c) => String(c.id) === cid)?.name ?? 'Pasirinkite klientą';
+	const serviceName = (sid: string) =>
+		services.find((s) => String(s.id) === sid)?.name ?? 'Pasirinkite paslaugą';
+
+	function pickClient(cid: string) {
+		const c = contacts.find((x) => String(x.id) === cid);
+		inv = { client_id: cid, service_id: c?.default_service_id ? String(c.default_service_id) : '' };
+	}
+
+	const createInvoice = (issue: boolean) =>
+		run(() =>
+			api<Transfer>(`/transfers/${id}/invoice`, {
+				method: 'POST',
+				body: {
+					client_id: inv.client_id ? Number(inv.client_id) : null,
+					service_id: inv.service_id ? Number(inv.service_id) : null,
+					issue
+				}
+			})
+		);
 
 	const key = (d: OpenDocument) => `${d.kind}-${d.id}`;
 
@@ -142,6 +165,10 @@
 	onMount(async () => {
 		await load();
 		contacts = await api<Contact[]>(t?.direction === 'out' ? '/suppliers' : '/clients');
+		if (t?.direction === 'in') {
+			services = await api<Service[]>('/services?usage=sale');
+			if (t.counterparty_id) pickClient(String(t.counterparty_id));
+		}
 	});
 </script>
 
@@ -161,8 +188,8 @@
 </div>
 
 {#if t}
-	<div class="grid gap-4 lg:grid-cols-5">
-		<form onsubmit={save} class="lg:col-span-2">
+	<div class="grid grid-cols-1 gap-4 lg:grid-cols-5">
+		<form onsubmit={save} class="min-w-0 lg:col-span-2">
 			<Card.Root>
 				<Card.Content class="space-y-4 pt-6">
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -254,7 +281,7 @@
 			</Card.Root>
 		</form>
 
-		<div class="space-y-4 lg:col-span-3">
+		<div class="min-w-0 space-y-4 lg:col-span-3">
 			{#if error}<p class="text-sm text-destructive">{error}</p>{/if}
 			<Card.Root>
 				<Card.Header>
@@ -314,6 +341,64 @@
 								run(() => api<Transfer>(`/transfers/${t!.id}/ledger`, { method: 'DELETE' }))}
 							>Pašalinti iš žurnalo</Button
 						>
+					</Card.Content>
+				</Card.Root>
+			{/if}
+
+			{#if t.source_invoice_id}
+				<Card.Root>
+					<Card.Content class="pt-6 text-sm">
+						Sąskaita iš šio mokėjimo:
+						<a class="underline" href={docHref('invoice', t.source_invoice_id)}
+							>{t.source_invoice_label}</a
+						>
+					</Card.Content>
+				</Card.Root>
+			{:else if t.can_invoice}
+				<Card.Root>
+					<Card.Header>
+						<Card.Title class="text-base">Sukurti sąskaitą iš mokėjimo</Card.Title>
+						<Card.Description>
+							Suma {fmtMoney(t.amount, t.currency)}. Data – mokėjimo diena arba vėliausios serijos
+							sąskaitos data.
+						</Card.Description>
+					</Card.Header>
+					<Card.Content class="space-y-3">
+						<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+							<div class="space-y-1.5">
+								<Label>Klientas</Label>
+								<Select.Root type="single" value={inv.client_id} onValueChange={pickClient}>
+									<Select.Trigger class="w-full">{contactName(inv.client_id)}</Select.Trigger>
+									<Select.Content>
+										{#each contacts as c (c.id)}
+											<Select.Item value={String(c.id)} label={c.name}>{c.name}</Select.Item>
+										{/each}
+									</Select.Content>
+								</Select.Root>
+							</div>
+							<div class="space-y-1.5">
+								<Label>Paslauga</Label>
+								<Select.Root type="single" bind:value={inv.service_id}>
+									<Select.Trigger class="w-full">{serviceName(inv.service_id)}</Select.Trigger>
+									<Select.Content>
+										{#each services as s (s.id)}
+											<Select.Item value={String(s.id)} label={s.name}>{s.name}</Select.Item>
+										{/each}
+									</Select.Content>
+								</Select.Root>
+							</div>
+						</div>
+						<div class="flex flex-wrap gap-2">
+							<Button
+								variant="outline"
+								disabled={!inv.client_id || !inv.service_id}
+								onclick={() => createInvoice(false)}>Sukurti juodraštį</Button
+							>
+							<Button
+								disabled={!inv.client_id || !inv.service_id}
+								onclick={() => createInvoice(true)}>Išrašyti ir sudengti</Button
+							>
+						</div>
 					</Card.Content>
 				</Card.Root>
 			{/if}

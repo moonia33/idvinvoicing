@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api } from '#lib/api';
-	import type { Contact } from '#lib/types';
+	import type { Contact, Service } from '#lib/types';
 	import { Button } from '#lib/components/ui/button';
 	import { Input } from '#lib/components/ui/input';
 	import { Label } from '#lib/components/ui/label';
@@ -9,6 +9,7 @@
 	import * as Table from '#lib/components/ui/table';
 	import * as Dialog from '#lib/components/ui/dialog';
 	import { Textarea } from '#lib/components/ui/textarea';
+	import * as Select from '#lib/components/ui/select';
 	import { Trash2 } from '@lucide/svelte';
 
 	let clients = $state<Contact[]>([]);
@@ -21,12 +22,19 @@
 		email: '',
 		address: '',
 		is_client: true,
-		is_supplier: false
+		is_supplier: false,
+		default_service_id: ''
 	});
+	let services = $state<Service[]>([]);
 	let error = $state('');
+	const serviceName = (sid: string) =>
+		services.find((s) => String(s.id) === sid)?.name ?? 'Nenurodyta';
 
 	async function load() {
-		clients = await api<Contact[]>('/clients');
+		[clients, services] = await Promise.all([
+			api<Contact[]>('/clients'),
+			api<Service[]>('/services?usage=sale')
+		]);
 	}
 
 	onMount(load);
@@ -40,7 +48,8 @@
 			email: '',
 			address: '',
 			is_client: true,
-			is_supplier: false
+			is_supplier: false,
+			default_service_id: ''
 		};
 		open = true;
 	}
@@ -54,7 +63,8 @@
 			email: c.email,
 			address: c.address,
 			is_client: c.is_client,
-			is_supplier: c.is_supplier
+			is_supplier: c.is_supplier,
+			default_service_id: c.default_service_id ? String(c.default_service_id) : ''
 		};
 		open = true;
 	}
@@ -66,11 +76,15 @@
 			error = 'Pažymėkite bent vieną rolę (klientas arba tiekėjas)';
 			return;
 		}
+		const body = {
+			...form,
+			default_service_id: form.default_service_id ? Number(form.default_service_id) : null
+		};
 		try {
 			if (editing) {
-				await api(`/clients/${editing.id}`, { method: 'PUT', body: form });
+				await api(`/clients/${editing.id}`, { method: 'PUT', body });
 			} else {
-				await api('/clients', { method: 'POST', body: form });
+				await api('/clients', { method: 'POST', body });
 			}
 			open = false;
 			await load();
@@ -152,6 +166,21 @@
 			</div>
 			<div class="space-y-1.5">
 				<Label>Adresas</Label><Textarea bind:value={form.address} rows={2} />
+			</div>
+			<div class="space-y-1.5">
+				<Label>Numatytoji paslauga</Label>
+				<Select.Root type="single" bind:value={form.default_service_id}>
+					<Select.Trigger class="w-full">{serviceName(form.default_service_id)}</Select.Trigger>
+					<Select.Content>
+						<Select.Item value="" label="Nenurodyta">Nenurodyta</Select.Item>
+						{#each services as s (s.id)}
+							<Select.Item value={String(s.id)} label={s.name}>{s.name}</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+				<p class="text-xs text-muted-foreground">
+					Naudojama kuriant sąskaitas iš šio kliento mokėjimų.
+				</p>
 			</div>
 			<div class="flex gap-4 text-sm">
 				<label class="flex items-center gap-2">

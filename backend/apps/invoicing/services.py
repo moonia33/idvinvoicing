@@ -11,6 +11,14 @@ from apps.invoicing.epc import format_iban, payment_qr
 from apps.invoicing.models import Invoice, Payment
 
 
+def default_series_code(tenant) -> str:
+    default = tenant.invoice_series_set.filter(is_default=True).first()
+    if default:
+        return default.code
+    profile = getattr(tenant, "profile", None)
+    return (profile.invoice_series if profile else None) or "SF"
+
+
 def issue_invoice(invoice: Invoice, issue_date: date, due_date: date | None = None) -> Invoice:
     """Priskiria seriją/metus/numerį ir paverčia juodraštį išrašyta sąskaita."""
     if invoice.status != Invoice.Status.DRAFT:
