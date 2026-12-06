@@ -20,10 +20,18 @@ def seed_institutions(apps, schema_editor):
     Counterparty = apps.get_model("invoicing", "Counterparty")
     for tenant in Tenant.objects.all():
         for key, (name, code) in INSTITUTIONS.items():
-            Counterparty.objects.get_or_create(
+            existing = Counterparty.objects.filter(tenant=tenant, code=code).order_by("id").first()
+            if existing is not None:
+                existing.institution = key
+                existing.save(update_fields=["institution"])
+                continue
+            Counterparty.objects.create(
                 tenant=tenant,
                 institution=key,
-                defaults={"name": name, "code": code, "is_client": False, "is_supplier": False},
+                name=name,
+                code=code,
+                is_client=False,
+                is_supplier=False,
             )
 
 

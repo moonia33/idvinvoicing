@@ -24,6 +24,16 @@ TAX_INSTITUTION = {
 
 def institution(tenant: Tenant, key: str) -> Counterparty:
     name, code = INSTITUTIONS[key]
+    cp = Counterparty.objects.filter(tenant=tenant, institution=key).first()
+    if cp is not None:
+        return cp
+    cp = (
+        Counterparty.objects.filter(tenant=tenant, code=code, institution="").order_by("id").first()
+    )
+    if cp is not None:
+        cp.institution = key
+        cp.save(update_fields=["institution"])
+        return cp
     cp, _ = Counterparty.objects.get_or_create(
         tenant=tenant,
         institution=key,
