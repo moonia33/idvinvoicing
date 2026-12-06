@@ -29,6 +29,7 @@
 	import { Input } from '#lib/components/ui/input';
 	import { Label } from '#lib/components/ui/label';
 	import * as Card from '#lib/components/ui/card';
+	import * as Dialog from '#lib/components/ui/dialog';
 	import * as Select from '#lib/components/ui/select';
 	import * as Table from '#lib/components/ui/table';
 	import { Trash2 } from '@lucide/svelte';
@@ -86,6 +87,43 @@
 			const res = await taxFromTransfer(t, tax.kind, Number(tax.year) || null);
 			return res ?? undefined;
 		});
+
+	const LEGAL_FORMS = /^(UAB|AB|MB|IĮ|VŠĮ|ŽŪB|KB|TŪB)$/u;
+	const prettyName = (n: string) =>
+		n === n.toUpperCase()
+			? n
+					.split(/\s+/)
+					.map((w) => (LEGAL_FORMS.test(w) ? w : w.charAt(0) + w.slice(1).toLocaleLowerCase('lt')))
+					.join(' ')
+			: n;
+
+	let newContact = $state({ open: false, name: '', code: '', email: '' });
+	const contactRole = () => (t?.direction === 'out' ? 'tiekėją' : 'klientą');
+	const canCreateContact = () => !!t && !t.counterparty_id && !!t.counterparty_name;
+
+	function openNewContact() {
+		error = '';
+		newContact = {
+			open: true,
+			name: prettyName(t?.counterparty_name.trim() ?? ''),
+			code: '',
+			email: ''
+		};
+	}
+
+	async function createContact(e: SubmitEvent) {
+		e.preventDefault();
+		await run(() =>
+			api<Transfer>(`/transfers/${id}/counterparty`, {
+				method: 'POST',
+				body: { name: newContact.name, code: newContact.code, email: newContact.email }
+			})
+		);
+		if (error) return;
+		newContact.open = false;
+		contacts = await paymentContacts(t?.direction === 'out' ? 'out' : 'in');
+		if (t?.direction === 'in' && t.counterparty_id) pickClient(String(t.counterparty_id));
+	}
 
 	function fill(x: Transfer) {
 		t = x;
@@ -261,6 +299,11 @@
 								{/each}
 							</Select.Content>
 						</Select.Root>
+						{#if canCreateContact() && !form.counterparty_id}
+							<Button type="button" variant="link" class="h-auto p-0" onclick={openNewContact}>
+								+ Sukurti {contactRole()} iš banko duomenų
+							</Button>
+						{/if}
 					</div>
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						{#if t.counterparty_name}
@@ -435,6 +478,11 @@
 										{/each}
 									</Select.Content>
 								</Select.Root>
+								{#if canCreateContact() && !inv.client_id}
+									<Button type="button" variant="link" class="h-auto p-0" onclick={openNewContact}>
+										+ Sukurti klientą iš banko duomenų
+									</Button>
+								{/if}
 							</div>
 							<div class="space-y-1.5">
 								<Label>Paslauga</Label>
@@ -522,3 +570,32 @@
 		</div>
 	</div>
 {/if}
+
+<Dialog.Root bind:open={newContact.open}>
+	<Dialog.Content>
+		<Dialog.Header>
+			<Dialog.Title>Naujas {contactRole()}</Dialog.Title>
+			<Dialog.Description>
+				IBAN {t?.counterparty_iban || '—'} bus įsimintas, kad kiti mokėjimai būtų atpažinti.
+			</Dialog.Description>
+		</Dialog.Header>
+		<form onsubmit={createContact} class="min-w-0 space-y-3">
+			<div class="space-y-1.5">
+				<Label for="nc-name">Vardas, pavardė / pavadinimas *</Label>
+				<Input id="nc-name" bind:value={newContact.name} maxlength={200} required />
+			</div>
+			<div class="space-y-1.5">
+				<Label for="nc-code">Asmens / įmonės kodas</Label>
+				<Input id="nc-code" bind:value={newContact.code} maxlength={50} />
+			</div>
+			<div class="space-y-1.5">
+				<Label for="nc-email">El. paštas</Label>
+				<Input id="nc-email" type="email" bind:value={newContact.email} maxlength={254} />
+			</div>
+			{#if error}<p class="text-sm text-destructive">{error}</p>{/if}
+			<Dialog.Footer>
+				<Button type="submit">Sukurti</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>

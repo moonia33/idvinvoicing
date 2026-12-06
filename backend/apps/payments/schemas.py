@@ -19,6 +19,13 @@ class TransferInvoiceIn(Schema):
     issue: bool = False
 
 
+class TransferCounterpartyIn(Schema):
+    name: str = Field(min_length=1, max_length=200)
+    code: str = Field(default="", max_length=50)
+    email: str = Field(default="", max_length=254)
+    address: str = Field(default="", max_length=300)
+
+
 class TransferUpdateIn(Schema):
     date: dt.date
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
