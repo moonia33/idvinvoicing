@@ -16,7 +16,9 @@
 
 	let profile = $state<Profile>({
 		seller_name: '',
-		activity_code: '',
+		iv_certificate_no: '',
+		evrk_code: '',
+		evrk_name: '',
 		personal_code: '',
 		vat_code: '',
 		address: '',
@@ -251,10 +253,23 @@
 				</div>
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<div class="space-y-1.5">
-						<Label>IV kodas</Label><Input bind:value={profile.activity_code} />
+						<Label>Asmens kodas</Label><Input bind:value={profile.personal_code} />
 					</div>
 					<div class="space-y-1.5">
-						<Label>Asmens kodas</Label><Input bind:value={profile.personal_code} />
+						<Label>IV pažymos nr.</Label><Input bind:value={profile.iv_certificate_no} />
+					</div>
+				</div>
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-[10rem_1fr]">
+					<div class="space-y-1.5">
+						<Label>Veiklos kodas (EVRK)</Label>
+						<Input bind:value={profile.evrk_code} placeholder="pvz. 620100" maxlength={10} />
+					</div>
+					<div class="space-y-1.5">
+						<Label>Veiklos pavadinimas</Label>
+						<Input
+							bind:value={profile.evrk_name}
+							placeholder="pvz. Kompiuterių programavimo veikla"
+						/>
 					</div>
 				</div>
 				<div class="space-y-1.5">

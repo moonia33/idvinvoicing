@@ -55,7 +55,9 @@ class TenantSwitchIn(Schema):
 
 class ProfileIn(Schema):
     seller_name: str
-    activity_code: str = ""
+    iv_certificate_no: str = ""
+    evrk_code: str = ""
+    evrk_name: str = ""
     personal_code: str = ""
     vat_code: str = ""
     address: str = ""
