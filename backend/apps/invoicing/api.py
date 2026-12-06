@@ -401,7 +401,7 @@ def issue_invoice_view(request, invoice_id: int, data: IssueIn):
     transfer = invoice.source_transfer
     if transfer is not None:
         issue_date = data.issue_date or source_issue_date(invoice, transfer.date)
-        due_date: date | None = data.due_date or issue_date
+        due_date: date | None = data.due_date or invoice.due_date or issue_date
     else:
         issue_date = data.issue_date or date.today()
         due_date = data.due_date
