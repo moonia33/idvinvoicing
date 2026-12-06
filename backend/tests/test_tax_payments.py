@@ -88,7 +88,7 @@ def test_bank_payment_links_to_manual_entry(api_client, tenant):
     assert r.status_code == 201 and r.json()["ledger_entry_id"] == entry_id
     assert LedgerEntry.objects.filter(tenant=tenant).count() == 1
     entry = LedgerEntry.objects.get(id=entry_id)
-    assert str(entry.paid_date) == "2026-11-27"
+    assert str(entry.paid_date) == "2026-11-29"
     sodra = institution(tenant, "sodra")
     assert entry.contact_id == sodra.id
     sodra.refresh_from_db()
@@ -143,3 +143,18 @@ def test_foreign_currency_transfer_has_no_tax_hint(api_client, tenant):
     assert api_client.get(f"/api/v1/transfers/{t.id}").json()["tax_kind_hint"] == ""
     data = api_client.get("/api/v1/taxes/payments?year=2026").json()
     assert data["candidates"] == []
+
+
+def test_link_requires_same_amount_and_fills_missing_tax_year(api_client, tenant):
+    entry_id = tax_entry(api_client, tax_year=None).json()["id"]
+    assert LedgerEntry.objects.get(id=entry_id).tax_year is None
+    url = "/api/v1/transfers/{}/ledger"
+    body = {"kind": "expense", "tax_kind": "psd", "tax_year": 2026, "link_entry_id": entry_id}
+    other = sodra_transfer(tenant, amount="81.00")
+    assert post_json(api_client, url.format(other.id), body).status_code == 400
+    t = sodra_transfer(tenant)
+    assert post_json(api_client, url.format(t.id), body).status_code == 201
+    entry = LedgerEntry.objects.get(id=entry_id)
+    assert entry.tax_year == 2026 and str(entry.paid_date) == "2026-11-29"
+    summary = api_client.get("/api/v1/taxes/summary?year=2026").json()
+    assert summary["psd"]["paid"] == "80.00"

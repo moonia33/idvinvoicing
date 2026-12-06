@@ -497,6 +497,8 @@ def ledger_from_transfer(transfer: MoneyTransfer, data) -> None:
         ).first()
         if link is None or link.kind != data.kind:
             raise HttpError(404, "Susiejamas žurnalo įrašas nerastas")
+        if link.amount_eur != (transfer.amount * rate).quantize(Decimal("0.01")):
+            raise HttpError(400, "Susiejamo įrašo suma nesutampa su mokėjimo suma")
     elif data.tax_kind and not data.confirm_duplicate:
         dup = tax_duplicates(
             transfer.tenant,
@@ -524,13 +526,10 @@ def ledger_from_transfer(transfer: MoneyTransfer, data) -> None:
             if len(iban) >= 15 and iban[:2].isalpha():
                 Counterparty.objects.filter(pk=contact.pk, iban="").update(iban=iban)
         if link is not None:
-            if link.document_date == link.paid_date:
-                link.document_date = transfer.date
-            link.paid_date = transfer.date
-            link.currency = transfer.currency
-            link.amount_original = transfer.amount
-            link.exchange_rate = rate
+            # Ranka įvesto įrašo datos ir suma nekeičiamos – atsiejus jis lieka toks, koks buvo.
             link.tax_kind = data.tax_kind or link.tax_kind
+            if link.tax_kind and not link.tax_year:
+                link.tax_year = data.tax_year or transfer.date.year
             link.manual_link = True
             if contact is not None:
                 link.contact = contact
