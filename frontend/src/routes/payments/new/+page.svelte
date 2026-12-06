@@ -28,6 +28,7 @@
 	import * as Select from '#lib/components/ui/select';
 	import * as Table from '#lib/components/ui/table';
 	import { cn } from '#lib/utils.js';
+	import { paymentContacts } from '#lib/taxPayments';
 
 	let direction = $state<TransferDirection>(
 		page.url.searchParams.get('direction') === 'out' ? 'out' : 'in'
@@ -61,7 +62,7 @@
 	);
 
 	async function loadContacts() {
-		contacts = await api<Contact[]>(direction === 'in' ? '/clients' : '/suppliers');
+		contacts = await paymentContacts(direction);
 	}
 
 	async function loadDocs() {

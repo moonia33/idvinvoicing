@@ -12,7 +12,7 @@
 		TaxKind,
 		Transfer
 	} from '#lib/types';
-	import { TAX_LABELS, taxFromTransfer } from '#lib/taxPayments';
+	import { TAX_LABELS, paymentContacts, taxFromTransfer } from '#lib/taxPayments';
 	import {
 		fmtMoney,
 		fmtDate,
@@ -181,7 +181,7 @@
 
 	onMount(async () => {
 		await load();
-		contacts = await api<Contact[]>(t?.direction === 'out' ? '/suppliers' : '/clients');
+		contacts = await paymentContacts(t?.direction === 'out' ? 'out' : 'in');
 		if (t?.direction === 'in') {
 			services = await api<Service[]>('/services?usage=sale');
 			if (t.counterparty_id) pickClient(String(t.counterparty_id));
