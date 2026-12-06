@@ -150,3 +150,9 @@ def test_client_default_service(api_client, tenant, other_tenant, service):
     )
     assert r.status_code == 200
     assert Counterparty.objects.get(pk=cid).default_service_id == service.id
+
+
+def test_foreign_currency_not_invoiced(api_client, tenant, client_cp):
+    t = transfer(tenant, counterparty=client_cp, currency="PLN")
+    r = post_json(api_client, f"/api/v1/transfers/{t.id}/invoice", {})
+    assert r.status_code == 400

@@ -24,6 +24,7 @@ def can_invoice(transfer: MoneyTransfer) -> bool:
     """Gautas, nesudengtas ir dar neturintis sąskaitos mokėjimas."""
     return (
         transfer.direction == MoneyTransfer.Direction.IN
+        and transfer.currency == "EUR"
         and not transfer.ignored
         and not transfer.ledger_entry_id
         and transfer.allocated_total == 0
