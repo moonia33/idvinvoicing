@@ -58,6 +58,15 @@ def _purchase_label(p: Purchase) -> str:
     return p.doc_number or f"Pirkinys #{p.pk}"
 
 
+def _tax_hint(t: MoneyTransfer) -> dict:
+    if t.ledger_entry_id or t.ignored or t.direction != MoneyTransfer.Direction.OUT:
+        return {}
+    hint = matching.ledger_hint(t)
+    if not hint or not hint["tax_kind"]:
+        return {}
+    return {"tax_kind_hint": hint["tax_kind"], "tax_year_hint": hint["tax_year"]}
+
+
 def _out(t: MoneyTransfer) -> dict:
     source = active_source_invoice(t)
     allocations = [
@@ -115,6 +124,7 @@ def _out(t: MoneyTransfer) -> dict:
         "source_invoice_id": source.id if source else None,
         "source_invoice_label": (source.full_number or "Juodraštis") if source else "",
         "can_invoice": can_invoice(t),
+        **_tax_hint(t),
     }
 
 

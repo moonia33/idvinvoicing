@@ -19,6 +19,7 @@ class ContactIn(Schema):
 
 class ContactOut(ContactIn):
     id: int
+    institution: str = ""
 
 
 class ServiceIn(Schema):

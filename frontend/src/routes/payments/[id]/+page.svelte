@@ -4,7 +4,15 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { api } from '#lib/api';
-	import type { Contact, OpenDocument, PaymentMethod, Service, Transfer } from '#lib/types';
+	import type {
+		Contact,
+		OpenDocument,
+		PaymentMethod,
+		Service,
+		TaxKind,
+		Transfer
+	} from '#lib/types';
+	import { TAX_LABELS, taxFromTransfer } from '#lib/taxPayments';
 	import {
 		fmtMoney,
 		fmtDate,
@@ -71,8 +79,17 @@
 
 	const key = (d: OpenDocument) => `${d.kind}-${d.id}`;
 
+	let tax = $state({ kind: '' as '' | TaxKind, year: '' });
+	const registerTax = () =>
+		run(async () => {
+			if (!t || !tax.kind) return;
+			const res = await taxFromTransfer(t, tax.kind, Number(tax.year) || null);
+			return res ?? undefined;
+		});
+
 	function fill(x: Transfer) {
 		t = x;
+		tax = { kind: x.tax_kind_hint, year: x.tax_year_hint ? String(x.tax_year_hint) : '' };
 		form = {
 			date: x.date,
 			amount: x.amount,
@@ -341,6 +358,37 @@
 								run(() => api<Transfer>(`/transfers/${t!.id}/ledger`, { method: 'DELETE' }))}
 							>Pašalinti iš žurnalo</Button
 						>
+					</Card.Content>
+				</Card.Root>
+			{/if}
+
+			{#if t.tax_kind_hint && !t.ledger_entry_id && toCents(t.unallocated) === toCents(t.amount)}
+				<Card.Root>
+					<Card.Header>
+						<Card.Title class="text-base">Mokesčio įmoka</Card.Title>
+						<Card.Description>
+							Atpažinta kaip {tax.kind === 'gpm' ? 'VMI' : 'Sodros'} įmoka. Ji bus įtraukta į žurnalą
+							ir Mokesčių puslapio „Sumokėta“.
+						</Card.Description>
+					</Card.Header>
+					<Card.Content class="flex flex-wrap items-end gap-3">
+						<div class="space-y-1.5">
+							<Label>Mokestis</Label>
+							<Select.Root type="single" bind:value={tax.kind}>
+								<Select.Trigger class="w-28">{tax.kind ? TAX_LABELS[tax.kind] : '—'}</Select.Trigger
+								>
+								<Select.Content>
+									{#each Object.entries(TAX_LABELS) as [v, l] (v)}
+										<Select.Item value={v} label={l}>{l}</Select.Item>
+									{/each}
+								</Select.Content>
+							</Select.Root>
+						</div>
+						<div class="space-y-1.5">
+							<Label for="tax-year">Už metus</Label>
+							<Input id="tax-year" type="number" class="w-28" bind:value={tax.year} min="2000" />
+						</div>
+						<Button onclick={registerTax}>Įtraukti įmoką</Button>
 					</Card.Content>
 				</Card.Root>
 			{/if}

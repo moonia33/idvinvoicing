@@ -111,6 +111,9 @@ def create_tenant(request, data: TenantIn):
         user=request.user, tenant=tenant, role=TenantMembership.Role.OWNER
     )
     request.session["tenant_id"] = tenant.id
+    from apps.invoicing.institutions import ensure_institutions
+
+    ensure_institutions(tenant)
     return {"id": tenant.id, "name": tenant.name, "role": TenantMembership.Role.OWNER}
 
 

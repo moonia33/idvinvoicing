@@ -191,6 +191,7 @@ TAX_PATTERNS = (
     (re.compile(r"\bSODRA\b|SOCIALINIO DRAUDIMO|\bVSDF", re.I), "vsd"),
     (re.compile(r"\bVMI\b|MOKES[CČ]I[UŲ] INSPEKCIJA", re.I), "gpm"),
 )
+INSTITUTION_TAX = {"vsd": "sodra", "gpm": "vmi"}
 FEE_PATTERN = re.compile(r"KOMISIN|COMMISSION|MOKESTIS U[ZŽ]|APTARNAVIMO|\bFEE\b", re.I)
 
 
@@ -201,8 +202,9 @@ def ledger_hint(transfer: MoneyTransfer) -> dict | None:
     if transfer.allocated_total > 0:
         return None
     text = f"{transfer.counterparty_name} {transfer.reference}"
+    institution = transfer.counterparty.institution if transfer.counterparty else ""
     for pattern, kind in TAX_PATTERNS:
-        if pattern.search(text):
+        if pattern.search(text) or institution == INSTITUTION_TAX.get(kind):
             if kind == "vsd" and re.search(r"\bPSD\b|SVEIKATOS", transfer.reference, re.I):
                 kind = "psd"
             year = transfer.date.year - 1 if kind == "gpm" else transfer.date.year

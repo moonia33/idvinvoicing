@@ -47,6 +47,14 @@ class LedgerEntry(models.Model):
     )
     document_date = models.DateField("Dokumento data")
     paid_date = models.DateField("Apmokėjimo data")
+    contact = models.ForeignKey(
+        "invoicing.Counterparty",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="ledger_entries",
+        verbose_name="Kontragentas",
+    )
     counterparty = models.CharField("Tiekėjas / mokėtojas", max_length=200, blank=True)
     description = models.CharField(max_length=300, blank=True)
     currency = models.CharField(max_length=3, choices=Currency.choices, default=Currency.EUR)

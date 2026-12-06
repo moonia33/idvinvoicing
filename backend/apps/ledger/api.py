@@ -1,7 +1,11 @@
+from decimal import Decimal
+
 from django.shortcuts import get_object_or_404
 from ninja import Router, Status
 from ninja.errors import HttpError
 
+from apps.invoicing.institutions import tax_institution
+from apps.invoicing.models import Counterparty
 from apps.ledger.models import Category, LedgerEntry
 from apps.ledger.schemas import (
     CategoryIn,
@@ -11,6 +15,7 @@ from apps.ledger.schemas import (
     JournalOut,
 )
 from apps.ledger.services import journal_rows, journal_summary
+from apps.taxes.payments import duplicate_message, tax_duplicates
 from apps.tenancy.api import current_tenant
 
 router = Router()
@@ -64,12 +69,34 @@ def delete_category(request, category_id: int):
 # --- Entries ---
 
 
-def _entry_defaults(tenant, data: EntryIn) -> dict:
+def _entry_defaults(tenant, data: EntryIn, exclude_id: int | None = None) -> dict:
     values = data.model_dump()
     category_id = values.pop("category_id")
+    counterparty_id = values.pop("counterparty_id")
+    confirm = values.pop("confirm_duplicate")
     values["category"] = get_category(tenant, category_id) if category_id else None
     if values["paid_date"] is None:
         values["paid_date"] = values["document_date"]
+    contact: Counterparty | None
+    if counterparty_id:
+        contact = get_object_or_404(Counterparty, id=counterparty_id, tenant=tenant)
+    else:
+        contact = tax_institution(tenant, values["tax_kind"])
+    values["contact"] = contact
+    if contact is not None:
+        values["counterparty"] = contact.name[:200]
+    if values["tax_kind"]:
+        if values["kind"] != LedgerEntry.Kind.EXPENSE:
+            raise HttpError(400, "Mokesčio įmoka gali būti tik išlaida")
+        if values["tax_kind"] == LedgerEntry.TaxKind.GPM:
+            values["deductible"] = False
+        if not confirm:
+            amount = (values["amount_original"] * values["exchange_rate"]).quantize(Decimal("0.01"))
+            dup = tax_duplicates(
+                tenant, values["tax_kind"], amount, values["paid_date"], exclude_entry_id=exclude_id
+            )
+            if dup["entries"] or dup["transfers"]:
+                raise HttpError(409, duplicate_message(values["tax_kind"], dup))
     return values
 
 
@@ -94,7 +121,7 @@ def create_entry(request, data: EntryIn):
 def update_entry(request, entry_id: int, data: EntryIn):
     tenant = current_tenant(request)
     entry = get_entry(tenant, entry_id)
-    for key, value in _entry_defaults(tenant, data).items():
+    for key, value in _entry_defaults(tenant, data, exclude_id=entry.id).items():
         setattr(entry, key, value)
     entry.save()
     return entry

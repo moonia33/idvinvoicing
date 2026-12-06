@@ -77,6 +77,8 @@ class TransferOut(Schema):
     source_invoice_id: int | None = None
     source_invoice_label: str = ""
     can_invoice: bool = False
+    tax_kind_hint: str = ""
+    tax_year_hint: int | None = None
 
 
 class OpenDocumentOut(Schema):
@@ -168,3 +170,5 @@ class LedgerFromTransferIn(Schema):
     tax_kind: str = Field(default="", pattern="^(|gpm|vsd|psd)$")
     tax_year: int | None = Field(default=None, ge=2000, le=2100)
     exchange_rate: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=6)
+    link_entry_id: int | None = None
+    confirm_duplicate: bool = False

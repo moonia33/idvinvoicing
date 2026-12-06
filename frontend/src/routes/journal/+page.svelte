@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api } from '#lib/api';
-	import type { Journal, LedgerEntry } from '#lib/types';
+	import type { Contact, Journal, LedgerEntry, TaxKind } from '#lib/types';
+	import { confirmManualTax, TAX_INSTITUTIONS } from '#lib/taxPayments';
 	import { fmtEur } from '#lib/format';
 	import { Button } from '#lib/components/ui/button';
 	import { Badge } from '#lib/components/ui/badge';
@@ -24,7 +25,7 @@
 		kind: 'expense',
 		category_id: '',
 		document_date: now.toISOString().slice(0, 10),
-		counterparty: '',
+		counterparty_id: '',
 		description: '',
 		currency: 'EUR',
 		amount_original: '',
@@ -40,7 +41,19 @@
 		psd: 'PSD'
 	};
 
-	let counterparties = $state<string[]>([]);
+	let counterparties = $state<Contact[]>([]);
+	let saveError = $state('');
+	const counterpartyName = (cid: string) =>
+		counterparties.find((c) => String(c.id) === cid)?.name ?? '— nenurodytas —';
+
+	function pickTaxKind(kind: string) {
+		form.tax_kind = kind;
+		const current = counterparties.find((c) => String(c.id) === form.counterparty_id);
+		if (form.counterparty_id && !current?.institution) return;
+		const inst = kind === 'none' ? undefined : TAX_INSTITUTIONS[kind as TaxKind];
+		const target = counterparties.find((c) => inst && c.institution === inst);
+		form.counterparty_id = target ? String(target.id) : '';
+	}
 
 	const MONTH_NAMES = [
 		'',
@@ -84,22 +97,36 @@
 
 	onMount(async () => {
 		await load();
-		const cps = await api<{ name: string }[]>('/counterparties');
-		counterparties = cps.map((c) => c.name);
+		counterparties = await api<Contact[]>('/counterparties');
 	});
 
 	async function saveEntry(e: SubmitEvent) {
 		e.preventDefault();
-		await api('/ledger/entries', {
-			method: 'POST',
-			body: {
-				...form,
-				category_id: form.category_id ? Number(form.category_id) : null,
-				paid_date: form.document_date,
-				tax_kind: form.tax_kind === 'none' ? '' : form.tax_kind,
-				tax_year: form.tax_kind !== 'none' && form.tax_year ? Number(form.tax_year) : null
+		saveError = '';
+		try {
+			let confirmed = false;
+			if (form.tax_kind !== 'none') {
+				const amountEur = (Number(form.amount_original) * Number(form.exchange_rate)).toFixed(2);
+				const res = await confirmManualTax(form.tax_kind as TaxKind, amountEur, form.document_date);
+				if (res === null) return;
+				confirmed = res;
 			}
-		});
+			await api('/ledger/entries', {
+				method: 'POST',
+				body: {
+					...form,
+					category_id: form.category_id ? Number(form.category_id) : null,
+					counterparty_id: form.counterparty_id ? Number(form.counterparty_id) : null,
+					paid_date: form.document_date,
+					tax_kind: form.tax_kind === 'none' ? '' : form.tax_kind,
+					tax_year: form.tax_kind !== 'none' && form.tax_year ? Number(form.tax_year) : null,
+					confirm_duplicate: confirmed
+				}
+			});
+		} catch (err) {
+			saveError = err instanceof Error ? err.message : 'Klaida';
+			return;
+		}
 		open = false;
 		await load();
 	}
@@ -273,14 +300,17 @@
 			</div>
 			<div class="space-y-1.5">
 				<Label>Kontragentas</Label>
-				<Input
-					bind:value={form.counterparty}
-					list="cp-list"
-					placeholder="Klientas arba tiekėjas…"
-				/>
-				<datalist id="cp-list">
-					{#each counterparties as n (n)}<option value={n}></option>{/each}
-				</datalist>
+				<Select.Root type="single" bind:value={form.counterparty_id}>
+					<Select.Trigger class="w-full min-w-0"
+						><span class="truncate">{counterpartyName(form.counterparty_id)}</span></Select.Trigger
+					>
+					<Select.Content>
+						<Select.Item value="" label="— nenurodytas —">— nenurodytas —</Select.Item>
+						{#each counterparties as c (c.id)}
+							<Select.Item value={String(c.id)} label={c.name}>{c.name}</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
 			</div>
 			<div class="space-y-1.5"><Label>Aprašymas</Label><Input bind:value={form.description} /></div>
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -323,7 +353,7 @@
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Mokesčio įmoka</Label>
-					<Select.Root type="single" bind:value={form.tax_kind}>
+					<Select.Root type="single" value={form.tax_kind} onValueChange={pickTaxKind}>
 						<Select.Trigger
 							>{form.tax_kind === 'none' ? 'Ne mokestis' : TAX_KINDS[form.tax_kind]}</Select.Trigger
 						>
@@ -354,6 +384,7 @@
 						>(GPM nėra atskaitymas)</span
 					>{/if}
 			</label>
+			{#if saveError}<p class="text-sm text-destructive">{saveError}</p>{/if}
 			<Dialog.Footer><Button type="submit">Išsaugoti</Button></Dialog.Footer>
 		</form>
 	</Dialog.Content>
