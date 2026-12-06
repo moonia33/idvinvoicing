@@ -11,7 +11,11 @@
 	}: WithElementRef<HTMLTableAttributes> & { containerClass?: string } = $props();
 </script>
 
-<div data-slot="table-container" class={cn('relative w-full overflow-x-auto', containerClass)}>
+<div
+	data-slot="table-container"
+	class={cn('relative w-full overflow-x-auto', containerClass)}
+	tabindex={containerClass ? 0 : undefined}
+>
 	<table
 		bind:this={ref}
 		data-slot="table"
