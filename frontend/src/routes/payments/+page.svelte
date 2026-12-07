@@ -148,7 +148,7 @@
 			<Table.Row>
 				<Table.Head>Data</Table.Head>
 				<Table.Head>Kontragentas</Table.Head>
-				<Table.Head>Paskirtis / dokumentai</Table.Head>
+				<Table.Head class="whitespace-normal">Paskirtis / dokumentai</Table.Head>
 				<Table.Head>Būdas</Table.Head>
 				<Table.Head>Būsena</Table.Head>
 				<Table.Head class="text-right">Suma</Table.Head>
@@ -162,15 +162,22 @@
 					onclick={() => goto(resolve('/payments/[id]', { id: String(t.id) }))}
 				>
 					<Table.Cell class="whitespace-nowrap">{fmtDate(t.date)}</Table.Cell>
-					<Table.Cell class="max-w-[16rem] truncate font-medium" title={t.counterparty_display}
-						>{t.counterparty_display || '–'}</Table.Cell
+					<Table.Cell
+						class="min-w-[7rem] font-medium whitespace-normal"
+						title={t.counterparty_display}
 					>
-					<Table.Cell class="max-w-xs truncate text-sm text-muted-foreground">
-						{#if t.doc_number}<span class="font-medium text-foreground">{t.doc_number}</span>
-						{/if}{t.allocations.map((a) => a.document_label).join(', ') ||
-							t.ledger_label ||
-							t.reference ||
-							t.note}
+						<span class="line-clamp-2 [overflow-wrap:anywhere]"
+							>{t.counterparty_display || '–'}</span
+						>
+					</Table.Cell>
+					<Table.Cell class="min-w-[8rem] text-sm whitespace-normal text-muted-foreground">
+						<span class="line-clamp-2 [overflow-wrap:anywhere]">
+							{#if t.doc_number}<span class="mr-1 font-medium text-foreground">{t.doc_number}</span>
+							{/if}{t.allocations.map((a) => a.document_label).join(', ') ||
+								t.ledger_label ||
+								t.reference ||
+								t.note}
+						</span>
 					</Table.Cell>
 					<Table.Cell class="text-sm">{PAYMENT_METHODS[t.method]}</Table.Cell>
 					<Table.Cell>
