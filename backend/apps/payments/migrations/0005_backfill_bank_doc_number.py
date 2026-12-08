@@ -1,18 +1,13 @@
-import re
-
 from django.db import migrations
-
-SUFFIX = re.compile(r"[/#]\d+$")
 
 
 def bank_doc_number(external_id: str) -> str:
-    """Operacijos ID (TxId, jei nėra – AcctSvcrRef) iš importo `external_id`."""
-    if not external_id or external_id.startswith("h:") or "~" in external_id:
+    """Operacijos ID (TxId, jei nėra – AcctSvcrRef) iš importo `external_id`.
+
+    Raktai su techninėmis priesagomis (`/N`, `#N`) ar maiša praleidžiami – numeris neatspėjamas."""
+    if not external_id or external_id.startswith("h:") or any(c in external_id for c in "~/#"):
         return ""
-    last = external_id.split("|")[-1]
-    while SUFFIX.search(last):
-        last = SUFFIX.sub("", last)
-    return last.split("\\", 1)[0].strip()[:40]
+    return external_id.split("|")[-1].split("\\", 1)[0].strip()[:40]
 
 
 def backfill(apps, schema_editor):

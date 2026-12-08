@@ -374,7 +374,7 @@ def test_backfill_doc_number(tenant):
 
     mig = import_module("apps.payments.migrations.0005_backfill_bank_doc_number")
     assert mig.bank_doc_number("208.0001|FT24366Z0F5K\\BNK") == "FT24366Z0F5K"
-    assert mig.bank_doc_number("B1|2/2#3") == "2"
+    assert mig.bank_doc_number("B1|2/2#3") == ""
     assert mig.bank_doc_number("h:abc") == ""
 
     def make(ext, **kw):
