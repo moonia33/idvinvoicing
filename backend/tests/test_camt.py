@@ -352,3 +352,46 @@ def test_long_ids_stay_unique():
     b = ntry("DBIT", "1", 2, long_ref).replace(f"<TxId>T{long_ref}</TxId>", "<TxId>B</TxId>")
     ids = [e.external_id for e in camt.parse(document(statement(OWN, [a, b])))[0].entries]
     assert len(set(ids)) == 2 and all(len(i) <= 100 for i in ids)
+
+
+def test_doc_number_from_tx_id_or_account_servicer_ref():
+    fee = ntry("DBIT", "0.30", 8, "R6").replace("<TxId>TR6</TxId>", "<TxId>FT1\\BNK</TxId>")
+    card = ntry("DBIT", "9", 8, "R7", fmly="CCRD").replace("<Refs><TxId>TR7</TxId></Refs>", "")
+    entries = camt.parse(document(statement(OWN, [ntry("CRDT", "1", 8, "R5"), fee, card])))
+    assert [e.doc_number for e in entries[0].entries] == ["TR5", "FT1", "R7"]
+
+
+def test_import_sets_doc_number(api_client, tenant):
+    assert upload(api_client, commit="true").status_code == 200
+    t = MoneyTransfer.objects.get(tenant=tenant, external_id="R1|TR1")
+    assert t.doc_number == "TR1"
+
+
+def test_backfill_doc_number(tenant):
+    from importlib import import_module
+
+    from django.apps import apps
+
+    mig = import_module("apps.payments.migrations.0005_backfill_bank_doc_number")
+    assert mig.bank_doc_number("208.0001|FT24366Z0F5K\\BNK") == "FT24366Z0F5K"
+    assert mig.bank_doc_number("B1|2/2#3") == ""
+    assert mig.bank_doc_number("A/1|FT9") == "FT9"
+    assert mig.bank_doc_number("h:abc") == ""
+
+    def make(ext, **kw):
+        return MoneyTransfer.objects.create(
+            tenant=tenant,
+            direction="in",
+            date=date(2026, 1, 3),
+            amount="1",
+            source="import",
+            external_id=ext,
+            **kw,
+        )
+
+    blank = make("R1|FT1")
+    manual = make("R2|FT2", doc_number="MANO-1")
+    mig.backfill(apps, None)
+    blank.refresh_from_db()
+    manual.refresh_from_db()
+    assert (blank.doc_number, manual.doc_number) == ("FT1", "MANO-1")

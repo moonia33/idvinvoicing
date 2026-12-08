@@ -35,6 +35,7 @@ class Entry:
     method: str = "bank"
     bank_code: str = ""  # Domn/Fmly/SubFmly, pvz. PMNT/CCRD/POSD
     own_transfer: bool = False
+    doc_number: str = ""
 
 
 @dataclass
@@ -243,6 +244,11 @@ def _entries(n: Element, stmt: Statement, seen: dict[str, int]) -> list[Entry]:
     return result
 
 
+def doc_number(ref: str) -> str:
+    """Mokėjimo dokumento nr.: operacijos ID be banko priedo (pvz. `FT24366Z0F5K\\BNK`)."""
+    return ref.split("\\", 1)[0].strip()[:40]
+
+
 def _entry_from_tx(
     n: Element,
     tx: Element | None,
@@ -259,7 +265,8 @@ def _entry_from_tx(
     incoming = indicator == "CRDT"
     name, iban, code = _party(tx, "Dbtr" if incoming else "Cdtr")
     reference = _reference(tx)
-    ext = "|".join(p for p in (ref, _text(tx, "Refs", "TxId")) if p)
+    tx_id = _text(tx, "Refs", "TxId")
+    ext = "|".join(p for p in (ref, tx_id) if p)
     if not ext:
         digest = hashlib.sha256(
             f"{booked}|{indicator}|{amount}|{currency}|{name}|{iban}|{reference}".encode()
@@ -283,4 +290,5 @@ def _entry_from_tx(
         method=_method(domain, family, sub),
         bank_code="/".join(p for p in (domain, family, sub) if p),
         own_transfer=own,
+        doc_number=doc_number(tx_id or _text(n, "AcctSvcrRef") or _text(tx, "Refs", "AcctSvcrRef")),
     )

@@ -168,6 +168,8 @@ def allocate(
         transfer = MoneyTransfer.objects.select_for_update().get(pk=transfer.pk)
         if amount > transfer.unallocated:
             raise HttpError(400, f"Nesudengtas mokėjimo likutis tik {transfer.unallocated}")
+        if not doc_number and not doc_type and not transfer.doc_type:
+            doc_number = transfer.doc_number
         if invoice_id is not None:
             return _allocate_invoice(transfer, amount, invoice_id, doc_type, doc_number)
         assert purchase_id is not None
@@ -371,6 +373,7 @@ def preview_statements(tenant, statements) -> dict:
                     "counterparty_id": match_counterparty(tenant, e, cache=cache),
                     "reference": e.reference,
                     "bank_code": e.bank_code,
+                    "doc_number": e.doc_number,
                     "own_transfer": e.own_transfer,
                     "duplicate": e.external_id in existing,
                     "supported": e.currency in MoneyTransfer.Currency.values,
@@ -437,6 +440,7 @@ def import_statements(tenant, user, statements, *, file_name: str, ignored_ids: 
                     "counterparty_name": r["counterparty_name"],
                     "counterparty_iban": r["counterparty_iban"],
                     "reference": r["reference"],
+                    "doc_number": r["doc_number"],
                     "ignored": key in ignored_ids,
                     "bank_code": r["bank_code"][:40],
                     "source": MoneyTransfer.Source.IMPORT,
