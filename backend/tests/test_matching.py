@@ -204,7 +204,9 @@ def test_bank_doc_number_is_not_document_number(tenant):
     client = Counterparty.objects.create(tenant=tenant, name="UAB Klientas")
     inv = make_invoice(tenant, client, 100)
     docs = open_docs(tenant, "in")
-    assert auto_target(transfer(tenant, doc_number=inv.full_number), docs) is None
+    bank = transfer(tenant, doc_number=inv.full_number, external_id=f"R|{inv.full_number}")
+    assert auto_target(bank, docs) is None
+    assert auto_target(transfer(tenant, doc_number=inv.full_number), docs) is not None
     manual = transfer(tenant, doc_number=inv.full_number, source="manual")
     assert auto_target(manual, docs) is not None
 
