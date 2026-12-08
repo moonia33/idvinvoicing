@@ -7,6 +7,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from apps.invoicing.models import Counterparty, Invoice, InvoiceLine
 from apps.invoicing.services import issue_invoice
 from apps.ledger.models import Category, LedgerEntry
+from apps.payments.matching import auto_target, open_docs
 from apps.payments.models import MoneyTransfer
 from apps.tenancy.models import TenantMembership
 
@@ -35,7 +36,8 @@ def upload(api_client, xml):
 def transfer(tenant, **kw):
     values = {"direction": "in", "date": date(2026, 1, 10), "amount": Decimal("100.00")}
     values.update(kw)
-    return MoneyTransfer.objects.create(tenant=tenant, source="import", **values)
+    values.setdefault("source", "import")
+    return MoneyTransfer.objects.create(tenant=tenant, **values)
 
 
 def test_import_auto_allocates_by_invoice_number(api_client, tenant):
@@ -59,6 +61,7 @@ def test_import_auto_allocates_by_invoice_number(api_client, tenant):
     assert a.status == Invoice.Status.PAID and b.status == Invoice.Status.ISSUED
     t = MoneyTransfer.objects.get(external_id="A1|TA1")
     assert t.counterparty_id == client.id  # priskirtas pagal dokumentą
+    assert a.payments.get().doc_number == "TA1"
 
     sug = {s["transfer_id"]: s for s in api_client.get("/api/v1/transfers/suggestions").json()}
     t2 = MoneyTransfer.objects.get(external_id="A2|TA2")
@@ -195,6 +198,15 @@ def test_ledger_tenant_isolation_and_accountant(api_client, user, tenant, other_
         == 403
     )
     assert api_client.get("/api/v1/transfers/suggestions").status_code == 200
+
+
+def test_bank_doc_number_is_not_document_number(tenant):
+    client = Counterparty.objects.create(tenant=tenant, name="UAB Klientas")
+    inv = make_invoice(tenant, client, 100)
+    docs = open_docs(tenant, "in")
+    assert auto_target(transfer(tenant, doc_number=inv.full_number), docs) is None
+    manual = transfer(tenant, doc_number=inv.full_number, source="manual")
+    assert auto_target(manual, docs) is not None
 
 
 def test_number_match_needs_word_boundary():

@@ -168,6 +168,8 @@ def allocate(
         transfer = MoneyTransfer.objects.select_for_update().get(pk=transfer.pk)
         if amount > transfer.unallocated:
             raise HttpError(400, f"Nesudengtas mokėjimo likutis tik {transfer.unallocated}")
+        if not doc_number and not doc_type and not transfer.doc_type:
+            doc_number = transfer.doc_number
         if invoice_id is not None:
             return _allocate_invoice(transfer, amount, invoice_id, doc_type, doc_number)
         assert purchase_id is not None
