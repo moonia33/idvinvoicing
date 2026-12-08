@@ -106,7 +106,9 @@ def score(transfer: MoneyTransfer, doc: Doc) -> Suggestion:
     s = Suggestion(doc, 0)
     if doc.currency != transfer.currency:
         return s
-    if number_in_text(doc.number, f"{transfer.reference} {transfer.doc_number}"):
+    # Importuoto mokėjimo doc_number – banko operacijos ID, ne sąskaitos numeris.
+    own_number = "" if transfer.source == MoneyTransfer.Source.IMPORT else transfer.doc_number
+    if number_in_text(doc.number, f"{transfer.reference} {own_number}"):
         s.score += 60
         s.number_match = True
         s.reasons.append("numeris paskirtyje")
