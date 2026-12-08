@@ -5,9 +5,12 @@ def bank_doc_number(external_id: str) -> str:
     """Operacijos ID (TxId, jei nėra – AcctSvcrRef) iš importo `external_id`.
 
     Raktai su techninėmis priesagomis (`/N`, `#N`) ar maiša praleidžiami – numeris neatspėjamas."""
-    if not external_id or external_id.startswith("h:") or any(c in external_id for c in "~/#"):
+    if not external_id or external_id.startswith("h:") or "~" in external_id:
         return ""
-    return external_id.split("|")[-1].split("\\", 1)[0].strip()[:40]
+    last = external_id.split("|")[-1]
+    if "/" in last or "#" in last:
+        return ""
+    return last.split("\\", 1)[0].strip()[:40]
 
 
 def backfill(apps, schema_editor):
