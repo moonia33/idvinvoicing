@@ -264,16 +264,17 @@ def transfer_suggestions(request, limit: int = 200):
         if t.unallocated > 0
     ]
     docs = {d: matching.open_docs(tenant, d) for d in MoneyTransfer.Direction.values}
-    categories = {
-        c.name.casefold(): c.id for c in Category.objects.filter(tenant=tenant, kind="expense")
-    }
+    expense_types = list(Category.objects.filter(tenant=tenant, kind="expense"))
+    categories = {c.name.casefold(): c.id for c in expense_types}
+    tax_categories = {c.tax_kind: c.id for c in reversed(expense_types) if c.tax_kind}
     result = []
     for t in transfers:
         found = matching.suggest(t, docs[t.direction])
         auto = matching.auto_target(t, docs[t.direction])
         hint = matching.ledger_hint(t)
         if hint is not None:
-            hint["category_id"] = categories.get(hint.pop("category_name").casefold())
+            name = hint.pop("category_name").casefold()
+            hint["category_id"] = categories.get(name) or tax_categories.get(hint["tax_kind"])
         result.append(
             {
                 "transfer_id": t.id,

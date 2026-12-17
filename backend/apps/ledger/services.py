@@ -17,6 +17,7 @@ class JournalRow:
     amount: Decimal
     deductible: bool
     source: str
+    category: str = ""
 
 
 def _basis(tenant: Tenant) -> str:
@@ -90,7 +91,7 @@ def journal_rows(tenant: Tenant, year: int, month: int) -> list[JournalRow]:
                 payments__paid_at__year=year,
                 payments__paid_at__month=month,
             )
-            .select_related("supplier")
+            .select_related("supplier", "category")
             .distinct()
         )
         for pur in purchase_rows:
@@ -102,8 +103,10 @@ def journal_rows(tenant: Tenant, year: int, month: int) -> list[JournalRow]:
                         description=f"Pirkimas {pur.doc_number}".strip(),
                         counterparty=pur.supplier.name,
                         amount=pp.amount_eur,
-                        deductible=pur.deductible,
+                        deductible=pur.deductible
+                        and (pur.category is None or pur.category.is_deductible),
                         source="purchase",
+                        category=pur.category.name if pur.category else "",
                     )
                 )
     else:
@@ -116,7 +119,7 @@ def journal_rows(tenant: Tenant, year: int, month: int) -> list[JournalRow]:
                 Purchase.Status.PARTIALLY_PAID,
                 Purchase.Status.PAID,
             ],
-        ).select_related("supplier"):
+        ).select_related("supplier", "category"):
             rows.append(
                 JournalRow(
                     date=pur.document_date,
@@ -124,8 +127,10 @@ def journal_rows(tenant: Tenant, year: int, month: int) -> list[JournalRow]:
                     description=f"Pirkimas {pur.doc_number}".strip(),
                     counterparty=pur.supplier.name,
                     amount=pur.total_eur,
-                    deductible=pur.deductible,
+                    deductible=pur.deductible
+                    and (pur.category is None or pur.category.is_deductible),
                     source="purchase",
+                    category=pur.category.name if pur.category else "",
                 )
             )
 
@@ -142,8 +147,13 @@ def journal_rows(tenant: Tenant, year: int, month: int) -> list[JournalRow]:
                 description=e.description or (e.category.name if e.category else ""),
                 counterparty=e.counterparty,
                 amount=e.amount_eur,
-                deductible=e.deductible if e.kind == LedgerEntry.Kind.EXPENSE else False,
+                deductible=(
+                    e.kind == LedgerEntry.Kind.EXPENSE
+                    and e.deductible
+                    and (e.category is None or e.category.is_deductible)
+                ),
                 source="entry",
+                category=e.category.name if e.category else "",
             )
         )
 

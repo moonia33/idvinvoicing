@@ -35,7 +35,7 @@
 		const [list, sug, cats] = await Promise.all([
 			api<Transfer[]>('/transfers?status=open'),
 			api<TransferSuggestions[]>('/transfers/suggestions'),
-			api<Category[]>('/ledger/categories')
+			api<Category[]>('/ledger/categories?kind=expense')
 		]);
 		transfers = list.filter((t) => !t.ignored && !t.ledger_entry_id);
 		suggestions = Object.fromEntries(sug.map((s) => [s.transfer_id, s]));
@@ -199,21 +199,28 @@
 							{@const f = forms[t.id]}
 							<div class="grid gap-2 rounded-md border bg-muted/40 p-3 sm:grid-cols-2">
 								<Input placeholder="Aprašymas" bind:value={f.description} maxlength={300} />
-								<Select.Root
-									type="single"
-									value={f.category_id ? String(f.category_id) : ''}
-									onValueChange={(v) => (f.category_id = v ? Number(v) : null)}
-								>
-									<Select.Trigger class="w-full">
-										{categories.find((c) => c.id === f.category_id)?.name ?? 'Be kategorijos'}
-									</Select.Trigger>
-									<Select.Content>
-										<Select.Item value="" label="Be kategorijos">Be kategorijos</Select.Item>
-										{#each categories.filter((c) => c.kind === f.kind) as c (c.id)}
-											<Select.Item value={String(c.id)} label={c.name}>{c.name}</Select.Item>
-										{/each}
-									</Select.Content>
-								</Select.Root>
+								{#if f.kind === 'expense'}
+									<Select.Root
+										type="single"
+										value={f.category_id ? String(f.category_id) : ''}
+										onValueChange={(v) => (f.category_id = v ? Number(v) : null)}
+									>
+										<Select.Trigger class="w-full min-w-0">
+											<span class="truncate"
+												>{categories.find((c) => c.id === f.category_id)?.name ??
+													'Išlaidų rūšis (automatiškai)'}</span
+											>
+										</Select.Trigger>
+										<Select.Content>
+											<Select.Item value="" label="Išlaidų rūšis (automatiškai)"
+												>Išlaidų rūšis (automatiškai)</Select.Item
+											>
+											{#each categories as c (c.id)}
+												<Select.Item value={String(c.id)} label={c.name}>{c.name}</Select.Item>
+											{/each}
+										</Select.Content>
+									</Select.Root>
+								{/if}
 								{#if f.kind === 'expense'}
 									<Select.Root type="single" bind:value={f.tax_kind}>
 										<Select.Trigger class="w-full">{TAX_KINDS[f.tax_kind]}</Select.Trigger>

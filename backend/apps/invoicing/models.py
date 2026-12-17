@@ -25,6 +25,15 @@ class Counterparty(models.Model):
         related_name="+",
         verbose_name="Numatytoji paslauga (sąskaitoms iš mokėjimų)",
     )
+    default_category = models.ForeignKey(
+        "ledger.Category",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        limit_choices_to={"kind": "expense"},
+        verbose_name="Numatytoji išlaidų rūšis (pirkimams)",
+    )
 
     class Institution(models.TextChoices):
         NONE = "", "—"

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api } from '#lib/api';
-	import type { Contact, Journal, LedgerEntry, TaxKind } from '#lib/types';
+	import type { Category, Contact, Journal, LedgerEntry, TaxKind } from '#lib/types';
 	import { confirmManualTax, TAX_INSTITUTIONS } from '#lib/taxPayments';
 	import { fmtEur } from '#lib/format';
 	import { Button } from '#lib/components/ui/button';
@@ -42,6 +42,8 @@
 	};
 
 	let counterparties = $state<Contact[]>([]);
+	let types = $state<Category[]>([]);
+	const typeName = (id: string) => types.find((t) => String(t.id) === id)?.name ?? '— nenurodyta —';
 	let saveError = $state('');
 	const counterpartyName = (cid: string) =>
 		counterparties.find((c) => String(c.id) === cid)?.name ?? '— nenurodytas —';
@@ -53,6 +55,17 @@
 		const inst = kind === 'none' ? undefined : TAX_INSTITUTIONS[kind as TaxKind];
 		const target = counterparties.find((c) => inst && c.institution === inst);
 		form.counterparty_id = target ? String(target.id) : '';
+		const taxType = types.find((t) => t.tax_kind && t.tax_kind === kind);
+		if (taxType) form.category_id = String(taxType.id);
+	}
+
+	function pickCounterparty(cid: string) {
+		const prev = counterparties.find((x) => String(x.id) === form.counterparty_id);
+		form.counterparty_id = cid;
+		const c = counterparties.find((x) => String(x.id) === cid);
+		const prevDefault = prev?.default_category_id ? String(prev.default_category_id) : '';
+		if (form.category_id && form.category_id !== prevDefault) return;
+		form.category_id = c?.default_category_id ? String(c.default_category_id) : '';
 	}
 
 	const MONTH_NAMES = [
@@ -97,7 +110,10 @@
 
 	onMount(async () => {
 		await load();
-		counterparties = await api<Contact[]>('/counterparties');
+		[counterparties, types] = await Promise.all([
+			api<Contact[]>('/counterparties'),
+			api<Category[]>('/ledger/categories?kind=expense')
+		]);
 	});
 
 	async function saveEntry(e: SubmitEvent) {
@@ -115,7 +131,8 @@
 				method: 'POST',
 				body: {
 					...form,
-					category_id: form.category_id ? Number(form.category_id) : null,
+					category_id:
+						form.kind === 'expense' && form.category_id ? Number(form.category_id) : null,
 					counterparty_id: form.counterparty_id ? Number(form.counterparty_id) : null,
 					paid_date: form.document_date,
 					tax_kind: form.tax_kind === 'none' ? '' : form.tax_kind,
@@ -216,7 +233,14 @@
 									>{r.kind === 'income' ? 'Pajamos' : 'Išlaidos'}</Badge
 								></Table.Cell
 							>
-							<Table.Cell>{r.description} {r.deductible ? '·atsk.' : ''}</Table.Cell>
+							<Table.Cell
+								>{r.description}
+								{r.deductible ? '·atsk.' : ''}{#if r.category}<div
+										class="text-xs text-muted-foreground"
+									>
+										{r.category}
+									</div>{/if}</Table.Cell
+							>
 							<Table.Cell class="min-w-[8rem] whitespace-normal" title={r.counterparty}
 								><span class="line-clamp-2 [overflow-wrap:anywhere]">{r.counterparty}</span
 								></Table.Cell
@@ -234,7 +258,14 @@
 								>{r.kind === 'income' ? 'Pajamos' : 'Išlaidos'}</Badge
 							></Table.Cell
 						>
-						<Table.Cell>{r.description} {r.deductible ? '·atsk.' : ''}</Table.Cell>
+						<Table.Cell
+							>{r.description}
+							{r.deductible ? '·atsk.' : ''}{#if r.category}<div
+									class="text-xs text-muted-foreground"
+								>
+									{r.category}
+								</div>{/if}</Table.Cell
+						>
 						<Table.Cell class="min-w-[8rem] whitespace-normal" title={r.counterparty}
 							><span class="line-clamp-2 [overflow-wrap:anywhere]">{r.counterparty}</span
 							></Table.Cell
@@ -309,7 +340,7 @@
 			</div>
 			<div class="space-y-1.5">
 				<Label>Kontragentas</Label>
-				<Select.Root type="single" bind:value={form.counterparty_id}>
+				<Select.Root type="single" value={form.counterparty_id} onValueChange={pickCounterparty}>
 					<Select.Trigger class="w-full min-w-0"
 						><span class="truncate">{counterpartyName(form.counterparty_id)}</span></Select.Trigger
 					>
@@ -321,6 +352,22 @@
 					</Select.Content>
 				</Select.Root>
 			</div>
+			{#if form.kind === 'expense'}
+				<div class="space-y-1.5">
+					<Label>Išlaidų rūšis</Label>
+					<Select.Root type="single" bind:value={form.category_id}>
+						<Select.Trigger class="w-full min-w-0"
+							><span class="truncate">{typeName(form.category_id)}</span></Select.Trigger
+						>
+						<Select.Content>
+							<Select.Item value="" label="— nenurodyta —">— nenurodyta —</Select.Item>
+							{#each types as t (t.id)}
+								<Select.Item value={String(t.id)} label={t.name}>{t.name}</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
+			{/if}
 			<div class="space-y-1.5"><Label>Aprašymas</Label><Input bind:value={form.description} /></div>
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 				<div class="space-y-1.5">

@@ -80,7 +80,7 @@ def _check_default_service(tenant: Tenant, service_id: int | None) -> None:
 @router.post("/clients", response={201: ContactOut})
 def create_client(request, data: ContactIn):
     tenant = current_tenant(request)
-    values = data.model_dump()
+    values = data.model_dump(exclude={"default_category_id"})
     _check_default_service(tenant, values["default_service_id"])
     values["is_client"] = True
     contact = Counterparty.objects.create(tenant=tenant, **values)
@@ -96,7 +96,7 @@ def get_client_view(request, client_id: int):
 def update_client(request, client_id: int, data: ContactIn):
     tenant = current_tenant(request)
     client = get_client(tenant, client_id)
-    values = data.model_dump()
+    values = data.model_dump(exclude={"default_category_id"})
     _check_default_service(tenant, values["default_service_id"])
     if not values["is_client"] and not values["is_supplier"]:
         # flag'ai nenurodyti (seni klientai) – paliekame esamus
@@ -135,7 +135,9 @@ def _service_values(tenant: Tenant, data: ServiceIn) -> dict:
     values = data.model_dump()
     category_id = values.pop("category_id")
     if category_id:
-        values["category"] = get_object_or_404(Category, id=category_id, tenant=tenant)
+        values["category"] = get_object_or_404(
+            Category, id=category_id, tenant=tenant, kind=Category.Kind.EXPENSE
+        )
     else:
         values["category"] = None
     return values

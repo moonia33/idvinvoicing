@@ -49,11 +49,25 @@ def list_suppliers(request):
     return Counterparty.objects.filter(tenant=current_tenant(request), is_supplier=True)
 
 
+def _supplier_values(tenant: Tenant, data: ContactIn) -> dict:
+    values = data.model_dump(exclude={"default_service_id"})
+    cat_id = values["default_category_id"]
+    if (
+        cat_id is not None
+        and not Category.objects.filter(
+            tenant=tenant, id=cat_id, kind=Category.Kind.EXPENSE
+        ).exists()
+    ):
+        raise HttpError(400, "Išlaidų rūšis nerasta")
+    return values
+
+
 @router.post("/suppliers", response={201: ContactOut})
 def create_supplier(request, data: ContactIn):
-    values = data.model_dump(exclude={"default_service_id"})
+    tenant = current_tenant(request)
+    values = _supplier_values(tenant, data)
     values["is_supplier"] = True
-    contact = Counterparty.objects.create(tenant=current_tenant(request), **values)
+    contact = Counterparty.objects.create(tenant=tenant, **values)
     return Status(201, contact)
 
 
@@ -64,8 +78,9 @@ def get_supplier_view(request, supplier_id: int):
 
 @router.put("/suppliers/{supplier_id}", response=ContactOut)
 def update_supplier(request, supplier_id: int, data: ContactIn):
-    supplier = get_supplier(current_tenant(request), supplier_id)
-    values = data.model_dump(exclude={"default_service_id"})
+    tenant = current_tenant(request)
+    supplier = get_supplier(tenant, supplier_id)
+    values = _supplier_values(tenant, data)
     if not values["is_client"] and not values["is_supplier"]:
         values["is_client"] = supplier.is_client
         values["is_supplier"] = supplier.is_supplier
@@ -125,7 +140,10 @@ def create_purchase(request, data: PurchaseIn):
     if not data.lines:
         raise HttpError(400, "Pirkinys turi turėti bent vieną eilutę")
     with transaction.atomic():
-        purchase = Purchase.objects.create(tenant=tenant, **_purchase_values(tenant, data))
+        values = _purchase_values(tenant, data)
+        if values["category"] is None:
+            values["category"] = values["supplier"].default_category
+        purchase = Purchase.objects.create(tenant=tenant, **values)
         for i, line in enumerate(data.lines):
             purchase.lines.create(**line.model_dump(), order=i)
         purchase.recalc_total()

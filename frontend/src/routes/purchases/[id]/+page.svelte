@@ -87,6 +87,7 @@
 		document_date: '',
 		due_date: '',
 		notes: '',
+		category_id: '',
 		lines: [] as Purchase['lines']
 	});
 
@@ -98,6 +99,7 @@
 			document_date: purchase.document_date,
 			due_date: purchase.due_date ?? '',
 			notes: purchase.notes,
+			category_id: purchase.category_id ? String(purchase.category_id) : '',
 			lines: purchase.lines.map((l) => ({ ...l }))
 		};
 		editOpen = true;
@@ -118,7 +120,7 @@
 					notes: editForm.notes,
 					currency: purchase.currency,
 					exchange_rate: purchase.exchange_rate,
-					category_id: purchase.category_id,
+					category_id: editForm.category_id ? Number(editForm.category_id) : null,
 					deductible: purchase.deductible,
 					lines: editForm.lines
 				}
@@ -221,7 +223,7 @@
 						</dd>
 					</div>
 					<div>
-						<dt class="text-muted-foreground">Kategorija</dt>
+						<dt class="text-muted-foreground">Išlaidų rūšis</dt>
 						<dd>
 							{categories.find((c) => c.id === purchase?.category_id)?.name ?? '–'}
 							{#if !purchase.deductible}<span class="text-muted-foreground">(neatskaitoma)</span
@@ -418,7 +420,7 @@
 <Dialog.Root bind:open={editOpen}>
 	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
 		<Dialog.Header><Dialog.Title>Redaguoti pirkinį</Dialog.Title></Dialog.Header>
-		<form onsubmit={saveEdit} class="space-y-3">
+		<form onsubmit={saveEdit} class="min-w-0 space-y-3">
 			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
 				<div class="space-y-1.5">
 					<Label>Dokumentas</Label>
@@ -440,6 +442,23 @@
 				<div class="space-y-1.5">
 					<Label>Apmokėti iki</Label><Input type="date" bind:value={editForm.due_date} />
 				</div>
+			</div>
+			<div class="space-y-1.5">
+				<Label>Išlaidų rūšis</Label>
+				<Select.Root type="single" bind:value={editForm.category_id}>
+					<Select.Trigger class="w-full min-w-0"
+						><span class="truncate"
+							>{categories.find((c) => String(c.id) === editForm.category_id)?.name ??
+								'— nenurodyta —'}</span
+						></Select.Trigger
+					>
+					<Select.Content>
+						<Select.Item value="" label="— nenurodyta —">— nenurodyta —</Select.Item>
+						{#each categories as c (c.id)}
+							<Select.Item value={String(c.id)} label={c.name}>{c.name}</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
 			</div>
 			<div class="space-y-2">
 				{#each editForm.lines as line, i (i)}

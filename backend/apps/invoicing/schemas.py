@@ -15,6 +15,7 @@ class ContactIn(Schema):
     is_client: bool = False
     is_supplier: bool = False
     default_service_id: int | None = None
+    default_category_id: int | None = None
 
 
 class ContactOut(ContactIn):

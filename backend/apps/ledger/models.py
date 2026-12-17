@@ -6,17 +6,32 @@ from apps.tenancy.models import Tenant
 
 
 class Category(models.Model):
+    """Išlaidų rūšis (žurnalo išlaidų stulpelis) arba pajamų kategorija."""
+
     class Kind(models.TextChoices):
         INCOME = "income", "Pajamos"
         EXPENSE = "expense", "Išlaidos"
+
+    class TaxKind(models.TextChoices):
+        NONE = "", "—"
+        VSD = "vsd", "VSD"
+        PSD = "psd", "PSD"
 
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="categories")
     kind = models.CharField(max_length=10, choices=Kind.choices)
     name = models.CharField(max_length=100)
     is_deductible = models.BooleanField(default=True)
+    position = models.PositiveIntegerField("Eiliškumas", default=0)
+    tax_kind = models.CharField(
+        "Mokesčio įmokų rūšis (priskiriama automatiškai)",
+        max_length=4,
+        choices=TaxKind.choices,
+        default=TaxKind.NONE,
+        blank=True,
+    )
 
     class Meta:
-        ordering = ["kind", "name"]
+        ordering = ["kind", "position", "name"]
         constraints = [
             models.UniqueConstraint(fields=["tenant", "kind", "name"], name="unique_category_name")
         ]

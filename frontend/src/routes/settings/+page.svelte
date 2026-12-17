@@ -13,6 +13,7 @@
 	import * as Select from '#lib/components/ui/select';
 	import { Textarea } from '#lib/components/ui/textarea';
 	import { Separator } from '#lib/components/ui/separator';
+	import ExpenseTypes from '#lib/components/ExpenseTypes.svelte';
 
 	let profile = $state<Profile>({
 		seller_name: '',
@@ -370,6 +371,8 @@
 			<Card.Footer><Button type="submit">Išsaugoti profilį</Button></Card.Footer>
 		</form>
 	</Card.Root>
+
+	<ExpenseTypes />
 
 	<Card.Root>
 		<Card.Header

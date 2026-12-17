@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api } from '#lib/api';
-	import type { Contact } from '#lib/types';
+	import type { Category, Contact } from '#lib/types';
 	import { Button } from '#lib/components/ui/button';
 	import { Input } from '#lib/components/ui/input';
 	import { Label } from '#lib/components/ui/label';
 	import * as Card from '#lib/components/ui/card';
 	import * as Table from '#lib/components/ui/table';
 	import * as Dialog from '#lib/components/ui/dialog';
+	import * as Select from '#lib/components/ui/select';
 	import { Textarea } from '#lib/components/ui/textarea';
 	import { Trash2 } from '@lucide/svelte';
 
@@ -21,12 +22,19 @@
 		email: '',
 		address: '',
 		is_client: false,
-		is_supplier: true
+		is_supplier: true,
+		default_category_id: ''
 	});
+	let types = $state<Category[]>([]);
+	const typeName = (id: string | number | null) =>
+		types.find((t) => String(t.id) === String(id ?? ''))?.name ?? '— nenurodyta —';
 	let error = $state('');
 
 	async function load() {
-		suppliers = await api<Contact[]>('/suppliers');
+		[suppliers, types] = await Promise.all([
+			api<Contact[]>('/suppliers'),
+			api<Category[]>('/ledger/categories?kind=expense')
+		]);
 	}
 
 	onMount(load);
@@ -40,7 +48,8 @@
 			email: '',
 			address: '',
 			is_client: false,
-			is_supplier: true
+			is_supplier: true,
+			default_category_id: ''
 		};
 		open = true;
 	}
@@ -54,7 +63,8 @@
 			email: s.email,
 			address: s.address,
 			is_client: s.is_client,
-			is_supplier: s.is_supplier
+			is_supplier: s.is_supplier,
+			default_category_id: s.default_category_id ? String(s.default_category_id) : ''
 		};
 		open = true;
 	}
@@ -66,11 +76,15 @@
 			error = 'Pažymėkite bent vieną rolę (klientas arba tiekėjas)';
 			return;
 		}
+		const body = {
+			...form,
+			default_category_id: form.default_category_id ? Number(form.default_category_id) : null
+		};
 		try {
 			if (editing) {
-				await api(`/suppliers/${editing.id}`, { method: 'PUT', body: form });
+				await api(`/suppliers/${editing.id}`, { method: 'PUT', body });
 			} else {
-				await api('/suppliers', { method: 'POST', body: form });
+				await api('/suppliers', { method: 'POST', body });
 			}
 			open = false;
 			await load();
@@ -99,6 +113,7 @@
 				<Table.Head>Kodas</Table.Head>
 				<Table.Head>PVM kodas</Table.Head>
 				<Table.Head>El. paštas</Table.Head>
+				<Table.Head>Išlaidų rūšis</Table.Head>
 				<Table.Head class="w-16"></Table.Head>
 			</Table.Row>
 		</Table.Header>
@@ -109,6 +124,9 @@
 					<Table.Cell>{s.code}</Table.Cell>
 					<Table.Cell>{s.vat_code}</Table.Cell>
 					<Table.Cell>{s.email}</Table.Cell>
+					<Table.Cell class="max-w-[14rem] truncate" title={typeName(s.default_category_id)}
+						>{s.default_category_id ? typeName(s.default_category_id) : ''}</Table.Cell
+					>
 					<Table.Cell>
 						<Button
 							variant="ghost"
@@ -125,7 +143,7 @@
 			{/each}
 			{#if suppliers.length === 0}
 				<Table.Row
-					><Table.Cell colspan={5} class="text-center text-muted-foreground"
+					><Table.Cell colspan={6} class="text-center text-muted-foreground"
 						>Tiekėjų nėra</Table.Cell
 					></Table.Row
 				>
@@ -139,7 +157,7 @@
 		<Dialog.Header>
 			<Dialog.Title>{editing ? 'Redaguoti tiekėją' : 'Naujas tiekėjas'}</Dialog.Title>
 		</Dialog.Header>
-		<form onsubmit={save} class="space-y-3">
+		<form onsubmit={save} class="min-w-0 space-y-3">
 			<div class="space-y-1.5">
 				<Label>Pavadinimas *</Label><Input bind:value={form.name} required />
 			</div>
@@ -152,6 +170,20 @@
 			</div>
 			<div class="space-y-1.5">
 				<Label>Adresas</Label><Textarea bind:value={form.address} rows={2} />
+			</div>
+			<div class="space-y-1.5">
+				<Label>Numatytoji išlaidų rūšis</Label>
+				<Select.Root type="single" bind:value={form.default_category_id}>
+					<Select.Trigger class="w-full min-w-0"
+						><span class="truncate">{typeName(form.default_category_id)}</span></Select.Trigger
+					>
+					<Select.Content>
+						<Select.Item value="" label="— nenurodyta —">— nenurodyta —</Select.Item>
+						{#each types as t (t.id)}
+							<Select.Item value={String(t.id)} label={t.name}>{t.name}</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
 			</div>
 			<div class="flex gap-4 text-sm">
 				<label class="flex items-center gap-2">

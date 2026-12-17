@@ -56,6 +56,7 @@ export interface Contact {
 	is_client: boolean;
 	is_supplier: boolean;
 	default_service_id: number | null;
+	default_category_id: number | null;
 	institution?: '' | 'vmi' | 'sodra';
 }
 
@@ -170,6 +171,8 @@ export interface Category {
 	kind: 'income' | 'expense';
 	name: string;
 	is_deductible: boolean;
+	position: number;
+	tax_kind: '' | 'psd' | 'vsd';
 }
 
 export interface LedgerEntry {
@@ -198,6 +201,7 @@ export interface JournalRow {
 	amount: string;
 	deductible: boolean;
 	source: string;
+	category: string;
 }
 
 export interface Journal {

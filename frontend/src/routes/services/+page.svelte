@@ -32,7 +32,7 @@
 	async function load() {
 		[services, categories] = await Promise.all([
 			api<Service[]>('/services?all=true'),
-			api<Category[]>('/ledger/categories?kind=income')
+			api<Category[]>('/ledger/categories?kind=expense')
 		]);
 	}
 
@@ -73,7 +73,7 @@
 		error = '';
 		const body = {
 			...form,
-			category_id: form.category_id ? Number(form.category_id) : null
+			category_id: form.is_purchase && form.category_id ? Number(form.category_id) : null
 		};
 		try {
 			if (editing) {
@@ -106,7 +106,7 @@
 			<Table.Row>
 				<Table.Head>Kodas</Table.Head>
 				<Table.Head>Pavadinimas</Table.Head>
-				<Table.Head>Kategorija</Table.Head>
+				<Table.Head>Išlaidų rūšis</Table.Head>
 				<Table.Head>Vnt.</Table.Head>
 				<Table.Head class="text-right">Kaina</Table.Head>
 				<Table.Head>Naudojimas</Table.Head>
@@ -119,7 +119,9 @@
 				<Table.Row class="cursor-pointer" onclick={() => openEdit(s)}>
 					<Table.Cell>{s.code}</Table.Cell>
 					<Table.Cell class="font-medium">{s.name}</Table.Cell>
-					<Table.Cell>{categories.find((c) => c.id === s.category_id)?.name ?? ''}</Table.Cell>
+					<Table.Cell class="max-w-[14rem] truncate"
+						>{categories.find((c) => c.id === s.category_id)?.name ?? ''}</Table.Cell
+					>
 					<Table.Cell>{s.unit}</Table.Cell>
 					<Table.Cell class="text-right">{fmtEur(s.unit_price)}</Table.Cell>
 					<Table.Cell class="text-sm">
@@ -162,25 +164,12 @@
 		<Dialog.Header>
 			<Dialog.Title>{editing ? 'Redaguoti įrašą' : 'Nauja prekė/paslauga'}</Dialog.Title>
 		</Dialog.Header>
-		<form onsubmit={save} class="space-y-3">
+		<form onsubmit={save} class="min-w-0 space-y-3">
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 				<div class="col-span-2 space-y-1.5">
 					<Label>Pavadinimas *</Label><Input bind:value={form.name} required />
 				</div>
 				<div class="space-y-1.5"><Label>Kodas</Label><Input bind:value={form.code} /></div>
-			</div>
-			<div class="space-y-1.5">
-				<Label>Kategorija (pajamų)</Label>
-				<Select.Root type="single" bind:value={form.category_id}>
-					<Select.Trigger class="w-full">
-						{categories.find((c) => String(c.id) === form.category_id)?.name ?? 'Be kategorijos'}
-					</Select.Trigger>
-					<Select.Content>
-						{#each categories as c (c.id)}
-							<Select.Item value={String(c.id)} label={c.name}>{c.name}</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
 			</div>
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5"><Label>Vienetas</Label><Input bind:value={form.unit} /></div>
@@ -197,6 +186,25 @@
 					<input type="checkbox" bind:checked={form.is_purchase} /> Pirkimams
 				</label>
 			</div>
+			{#if form.is_purchase}
+				<div class="space-y-1.5">
+					<Label>Išlaidų rūšis (pirkimams)</Label>
+					<Select.Root type="single" bind:value={form.category_id}>
+						<Select.Trigger class="w-full min-w-0">
+							<span class="truncate"
+								>{categories.find((c) => String(c.id) === form.category_id)?.name ??
+									'— nenurodyta —'}</span
+							>
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Item value="" label="— nenurodyta —">— nenurodyta —</Select.Item>
+							{#each categories as c (c.id)}
+								<Select.Item value={String(c.id)} label={c.name}>{c.name}</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
+			{/if}
 			<label class="flex items-center gap-2 text-sm">
 				<input type="checkbox" bind:checked={form.active} /> Aktyvus (rodomas sąskaitose)
 			</label>
