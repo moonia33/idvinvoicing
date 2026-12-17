@@ -420,7 +420,7 @@
 <Dialog.Root bind:open={editOpen}>
 	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
 		<Dialog.Header><Dialog.Title>Redaguoti pirkinį</Dialog.Title></Dialog.Header>
-		<form onsubmit={saveEdit} class="space-y-3">
+		<form onsubmit={saveEdit} class="min-w-0 space-y-3">
 			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
 				<div class="space-y-1.5">
 					<Label>Dokumentas</Label>
