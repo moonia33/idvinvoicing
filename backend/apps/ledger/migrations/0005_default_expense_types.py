@@ -36,11 +36,14 @@ def seed(apps, schema_editor):
         else:
             position = existing.count()
             for name, tax in TYPES:
-                if tax and not existing.filter(tax_kind=tax).exists():
-                    position += 1
-                    Category.objects.create(
-                        tenant=tenant, kind="expense", name=name, position=position, tax_kind=tax
-                    )
+                if not tax or existing.filter(tax_kind=tax).exists():
+                    continue
+                if existing.filter(name=name).update(tax_kind=tax):
+                    continue
+                position += 1
+                Category.objects.create(
+                    tenant=tenant, kind="expense", name=name, position=position, tax_kind=tax
+                )
         for tax in ("psd", "vsd"):
             cat = Category.objects.filter(tenant=tenant, kind="expense", tax_kind=tax).first()
             if cat is not None:
