@@ -457,7 +457,7 @@
 <Dialog.Root bind:open={serviceDialog}>
 	<Dialog.Content>
 		<Dialog.Header><Dialog.Title>Nauja prekė/paslauga (pirkimams)</Dialog.Title></Dialog.Header>
-		<form onsubmit={createService} class="space-y-3">
+		<form onsubmit={createService} class="min-w-0 space-y-3">
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 				<div class="col-span-2 space-y-1.5">
 					<Label>Pavadinimas *</Label><Input bind:value={serviceForm.name} required />

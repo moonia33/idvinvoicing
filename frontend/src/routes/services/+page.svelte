@@ -164,7 +164,7 @@
 		<Dialog.Header>
 			<Dialog.Title>{editing ? 'Redaguoti įrašą' : 'Nauja prekė/paslauga'}</Dialog.Title>
 		</Dialog.Header>
-		<form onsubmit={save} class="space-y-3">
+		<form onsubmit={save} class="min-w-0 space-y-3">
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 				<div class="col-span-2 space-y-1.5">
 					<Label>Pavadinimas *</Label><Input bind:value={form.name} required />

@@ -157,7 +157,7 @@
 		<Dialog.Header>
 			<Dialog.Title>{editing ? 'Redaguoti tiekėją' : 'Naujas tiekėjas'}</Dialog.Title>
 		</Dialog.Header>
-		<form onsubmit={save} class="space-y-3">
+		<form onsubmit={save} class="min-w-0 space-y-3">
 			<div class="space-y-1.5">
 				<Label>Pavadinimas *</Label><Input bind:value={form.name} required />
 			</div>
