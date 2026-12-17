@@ -27,11 +27,20 @@ def seed(apps, schema_editor):
     Category = apps.get_model("ledger", "Category")
     LedgerEntry = apps.get_model("ledger", "LedgerEntry")
     for tenant in Tenant.objects.all():
-        if not Category.objects.filter(tenant=tenant, kind="expense").exists():
+        existing = Category.objects.filter(tenant=tenant, kind="expense")
+        if not existing.exists():
             for i, (name, tax) in enumerate(TYPES, start=1):
                 Category.objects.create(
                     tenant=tenant, kind="expense", name=name, position=i, tax_kind=tax
                 )
+        else:
+            position = existing.count()
+            for name, tax in TYPES:
+                if tax and not existing.filter(tax_kind=tax).exists():
+                    position += 1
+                    Category.objects.create(
+                        tenant=tenant, kind="expense", name=name, position=position, tax_kind=tax
+                    )
         for tax in ("psd", "vsd"):
             cat = Category.objects.filter(tenant=tenant, kind="expense", tax_kind=tax).first()
             if cat is not None:
