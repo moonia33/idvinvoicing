@@ -146,7 +146,7 @@
 		{t.months === 1 ? 'mėnesį' : 'mėnesius'} ({t.year} m.)
 	</p>
 
-	<div class="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+	<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
 		<Card.Root
 			><Card.Content class="pt-4"
 				><div class="text-xs text-muted-foreground">Pajamos</div>
@@ -195,7 +195,7 @@
 		</p>
 	{/if}
 
-	<div class="mt-4 grid gap-4 lg:grid-cols-3">
+	<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
 		{#each [{ kind: 'gpm' as const, line: t.gpm }, { kind: 'vsd' as const, line: t.vsd }, { kind: 'psd' as const, line: t.psd }] as item (item.kind)}
 			{@const paid = payments.entries.filter((p) => p.tax_kind === item.kind)}
 			{@const waiting = payments.candidates.filter((c) => c.tax_kind === item.kind).length}
