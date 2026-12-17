@@ -149,3 +149,22 @@ def test_service_category_must_be_expense_type(api_client, tenant, types):
     )
     ok = post_json(api_client, "/api/v1/services", {**body, "category_id": types["Palūkanos"].id})
     assert ok.status_code == 201
+
+
+def test_non_deductible_type_excluded_from_deductions(tenant, types):
+    from apps.ledger.models import LedgerEntry
+    from apps.ledger.services import journal_rows
+
+    other = types["Kitos išlaidos"]
+    other.is_deductible = False
+    other.save()
+    LedgerEntry.objects.create(
+        tenant=tenant,
+        kind="expense",
+        category=other,
+        document_date="2026-11-05",
+        paid_date="2026-11-05",
+        amount_original=Decimal("10.00"),
+    )
+    rows = journal_rows(tenant, 2026, 11)
+    assert [r.deductible for r in rows if r.source == "entry"] == [False]
