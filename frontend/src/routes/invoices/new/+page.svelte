@@ -28,6 +28,7 @@
 	let notes = $state('');
 	let lines = $state<EditorLine[]>([emptyLine()]);
 	let error = $state('');
+	let dialogError = $state('');
 	let saving = $state(false);
 
 	// quick-create
@@ -54,11 +55,16 @@
 
 	async function createClient(e: SubmitEvent) {
 		e.preventDefault();
-		const c = await api<Contact>('/clients', { method: 'POST', body: clientForm });
-		clients = [...clients, c];
-		clientId = String(c.id);
-		clientDialog = false;
-		clientForm = { name: '', code: '', vat_code: '', email: '', address: '' };
+		dialogError = '';
+		try {
+			const c = await api<Contact>('/clients', { method: 'POST', body: clientForm });
+			clients = [...clients, c];
+			clientId = String(c.id);
+			clientDialog = false;
+			clientForm = { name: '', code: '', vat_code: '', email: '', address: '' };
+		} catch (err) {
+			dialogError = err instanceof Error ? err.message : 'Klaida';
+		}
 	}
 
 	async function save(e: SubmitEvent) {
@@ -121,7 +127,7 @@
 							variant="outline"
 							size="icon"
 							type="button"
-							onclick={() => (clientDialog = true)}
+							onclick={() => ((dialogError = ''), (clientDialog = true))}
 							title="Naujas klientas"
 						>
 							<Plus class="size-4" />
@@ -193,6 +199,7 @@
 			<div class="space-y-1.5">
 				<Label>El. paštas</Label><Input type="email" bind:value={clientForm.email} />
 			</div>
+			{#if dialogError}<p class="text-sm text-destructive">{dialogError}</p>{/if}
 			<Dialog.Footer><Button type="submit">Sukurti</Button></Dialog.Footer>
 		</form>
 	</Dialog.Content>

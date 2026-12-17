@@ -16,6 +16,7 @@
 	}: { lines: EditorLine[]; services: Service[] } = $props();
 
 	let serviceDialog = $state(false);
+	let dialogError = $state('');
 	let serviceForm = $state({ name: '', code: '', unit: 'vnt.', unit_price: '' });
 	let serviceLineIdx = $state(0);
 
@@ -39,16 +40,22 @@
 	function openServiceDialog(i: number) {
 		serviceLineIdx = i;
 		serviceForm = { name: '', code: '', unit: 'vnt.', unit_price: '' };
+		dialogError = '';
 		serviceDialog = true;
 	}
 
 	async function createService(e: SubmitEvent) {
 		e.preventDefault();
 		e.stopPropagation();
-		const s = await api<Service>('/services', { method: 'POST', body: serviceForm });
-		services = [...services, s];
-		pickService(serviceLineIdx, String(s.id));
-		serviceDialog = false;
+		dialogError = '';
+		try {
+			const s = await api<Service>('/services', { method: 'POST', body: serviceForm });
+			services = [...services, s];
+			pickService(serviceLineIdx, String(s.id));
+			serviceDialog = false;
+		} catch (err) {
+			dialogError = err instanceof Error ? err.message : 'Klaida';
+		}
 	}
 </script>
 
@@ -161,6 +168,7 @@
 					/>
 				</div>
 			</div>
+			{#if dialogError}<p class="text-sm text-destructive">{dialogError}</p>{/if}
 			<Dialog.Footer><Button type="submit">Sukurti</Button></Dialog.Footer>
 		</form>
 	</Dialog.Content>
