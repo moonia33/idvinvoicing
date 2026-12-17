@@ -60,10 +60,12 @@
 	}
 
 	function pickCounterparty(cid: string) {
+		const prev = counterparties.find((x) => String(x.id) === form.counterparty_id);
 		form.counterparty_id = cid;
 		const c = counterparties.find((x) => String(x.id) === cid);
-		if (!form.category_id && c?.default_category_id)
-			form.category_id = String(c.default_category_id);
+		const prevDefault = prev?.default_category_id ? String(prev.default_category_id) : '';
+		if (form.category_id && form.category_id !== prevDefault) return;
+		form.category_id = c?.default_category_id ? String(c.default_category_id) : '';
 	}
 
 	const MONTH_NAMES = [

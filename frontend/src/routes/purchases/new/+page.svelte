@@ -103,13 +103,17 @@
 		lines[i].unit = s.unit;
 		lines[i].unit_price = s.unit_price;
 		lines[i].service_id = serviceId ?? '';
-		if (!categoryId && s.category_id) categoryId = String(s.category_id);
+		if (!categoryId && s.category_id && categories.some((c) => c.id === s.category_id))
+			categoryId = String(s.category_id);
 	}
 
 	function pickSupplier(id: string) {
+		const prev = suppliers.find((x) => String(x.id) === supplierId);
 		supplierId = id;
 		const s = suppliers.find((x) => String(x.id) === id);
 		if (s?.default_category_id) categoryId = String(s.default_category_id);
+		else if (prev?.default_category_id && categoryId === String(prev.default_category_id))
+			categoryId = '';
 	}
 
 	function openServiceDialog(i: number) {
