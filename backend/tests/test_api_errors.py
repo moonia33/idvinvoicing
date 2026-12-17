@@ -55,3 +55,16 @@ def test_db_errors_are_not_500(api_client, tenant, monkeypatch):
         resp = _post(api_client, "/api/v1/services", {"name": "Paslauga", "unit_price": "10"})
         assert resp.status_code == status
         assert isinstance(resp.json()["detail"], str)
+
+
+def test_too_large_exchange_rate_is_422_but_existing_zero_rate_is_accepted():
+    from decimal import Decimal
+
+    from pydantic import TypeAdapter, ValidationError
+
+    from apps.core.schema_types import Rate
+
+    adapter = TypeAdapter(Rate)
+    assert adapter.validate_python(Decimal("0")) == Decimal("0")
+    with pytest.raises(ValidationError):
+        adapter.validate_python(Decimal("1000000"))
