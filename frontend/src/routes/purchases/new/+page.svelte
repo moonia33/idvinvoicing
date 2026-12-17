@@ -111,9 +111,9 @@
 		const prev = suppliers.find((x) => String(x.id) === supplierId);
 		supplierId = id;
 		const s = suppliers.find((x) => String(x.id) === id);
-		if (s?.default_category_id) categoryId = String(s.default_category_id);
-		else if (prev?.default_category_id && categoryId === String(prev.default_category_id))
-			categoryId = '';
+		const prevDefault = prev?.default_category_id ? String(prev.default_category_id) : '';
+		if (categoryId && categoryId !== prevDefault) return;
+		categoryId = s?.default_category_id ? String(s.default_category_id) : '';
 	}
 
 	function openServiceDialog(i: number) {
