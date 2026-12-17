@@ -68,3 +68,15 @@ def test_too_large_exchange_rate_is_422_but_existing_zero_rate_is_accepted():
     assert adapter.validate_python(Decimal("0")) == Decimal("0")
     with pytest.raises(ValidationError):
         adapter.validate_python(Decimal("1000000"))
+
+
+@pytest.mark.parametrize(("password", "status"), [("p" * 79, 200), ("ą" * 40, 422)])
+def test_smtp_password_must_fit_encrypted_column(api_client, tenant, password, status):
+    resp = api_client.put(
+        "/api/v1/mail/smtp",
+        {"password": password},
+        content_type="application/json",
+    )
+    assert resp.status_code == status
+    if status == 422:
+        assert resp.json()["detail"] == "Slaptažodis: per ilgas (daugiausia 79 simb.)"
