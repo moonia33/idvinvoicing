@@ -17,6 +17,7 @@ class JournalRow:
     amount: Decimal
     deductible: bool
     source: str
+    category: str = ""
 
 
 def _basis(tenant: Tenant) -> str:
@@ -90,7 +91,7 @@ def journal_rows(tenant: Tenant, year: int, month: int) -> list[JournalRow]:
                 payments__paid_at__year=year,
                 payments__paid_at__month=month,
             )
-            .select_related("supplier")
+            .select_related("supplier", "category")
             .distinct()
         )
         for pur in purchase_rows:
@@ -104,6 +105,7 @@ def journal_rows(tenant: Tenant, year: int, month: int) -> list[JournalRow]:
                         amount=pp.amount_eur,
                         deductible=pur.deductible,
                         source="purchase",
+                        category=pur.category.name if pur.category else "",
                     )
                 )
     else:
@@ -116,7 +118,7 @@ def journal_rows(tenant: Tenant, year: int, month: int) -> list[JournalRow]:
                 Purchase.Status.PARTIALLY_PAID,
                 Purchase.Status.PAID,
             ],
-        ).select_related("supplier"):
+        ).select_related("supplier", "category"):
             rows.append(
                 JournalRow(
                     date=pur.document_date,
@@ -126,6 +128,7 @@ def journal_rows(tenant: Tenant, year: int, month: int) -> list[JournalRow]:
                     amount=pur.total_eur,
                     deductible=pur.deductible,
                     source="purchase",
+                    category=pur.category.name if pur.category else "",
                 )
             )
 
@@ -144,6 +147,7 @@ def journal_rows(tenant: Tenant, year: int, month: int) -> list[JournalRow]:
                 amount=e.amount_eur,
                 deductible=e.deductible if e.kind == LedgerEntry.Kind.EXPENSE else False,
                 source="entry",
+                category=e.category.name if e.category else "",
             )
         )
 

@@ -467,6 +467,7 @@ def ledger_from_transfer(transfer: MoneyTransfer, data) -> None:
     """Operacija be dokumento → žurnalo įrašas (Sodra, VMI, banko mokestis, kitos pajamos)."""
     from apps.invoicing.institutions import tax_institution
     from apps.invoicing.models import Counterparty
+    from apps.ledger.expense_types import default_expense_type
     from apps.ledger.models import Category, LedgerEntry
     from apps.taxes.payments import tax_duplicates
 
@@ -494,6 +495,8 @@ def ledger_from_transfer(transfer: MoneyTransfer, data) -> None:
     contact = transfer.counterparty
     if data.tax_kind:
         contact = tax_institution(transfer.tenant, data.tax_kind)
+    if category is None and data.kind == "expense":
+        category = default_expense_type(transfer.tenant, data.tax_kind, contact)
     link = None
     if data.link_entry_id:
         link = LedgerEntry.objects.filter(
@@ -535,6 +538,8 @@ def ledger_from_transfer(transfer: MoneyTransfer, data) -> None:
             if link.tax_kind and not link.tax_year:
                 link.tax_year = data.tax_year or transfer.date.year
             link.manual_link = True
+            if link.category_id is None:
+                link.category = category
             if contact is not None:
                 link.contact = contact
                 link.counterparty = contact.name[:200]

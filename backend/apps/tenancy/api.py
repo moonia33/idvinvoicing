@@ -112,8 +112,10 @@ def create_tenant(request, data: TenantIn):
     )
     request.session["tenant_id"] = tenant.id
     from apps.invoicing.institutions import ensure_institutions
+    from apps.ledger.expense_types import ensure_expense_types
 
     ensure_institutions(tenant)
+    ensure_expense_types(tenant)
     return {"id": tenant.id, "name": tenant.name, "role": TenantMembership.Role.OWNER}
 
 

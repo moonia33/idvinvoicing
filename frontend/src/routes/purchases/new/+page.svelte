@@ -103,6 +103,13 @@
 		lines[i].unit = s.unit;
 		lines[i].unit_price = s.unit_price;
 		lines[i].service_id = serviceId ?? '';
+		if (!categoryId && s.category_id) categoryId = String(s.category_id);
+	}
+
+	function pickSupplier(id: string) {
+		supplierId = id;
+		const s = suppliers.find((x) => String(x.id) === id);
+		if (s?.default_category_id) categoryId = String(s.default_category_id);
 	}
 
 	function openServiceDialog(i: number) {
@@ -115,7 +122,12 @@
 		e.preventDefault();
 		const s = await api<Service>('/services', {
 			method: 'POST',
-			body: { ...serviceForm, is_sale: false, is_purchase: true }
+			body: {
+				...serviceForm,
+				is_sale: false,
+				is_purchase: true,
+				category_id: categoryId ? Number(categoryId) : null
+			}
 		});
 		services = [...services, s];
 		pickService(serviceLineIdx, String(s.id));
@@ -171,7 +183,7 @@
 				<div class="space-y-1.5">
 					<Label>Tiekėjas *</Label>
 					<div class="flex gap-2">
-						<Select.Root type="single" bind:value={supplierId}>
+						<Select.Root type="single" value={supplierId} onValueChange={pickSupplier}>
 							<Select.Trigger class="w-full">
 								{suppliers.find((s) => String(s.id) === supplierId)?.name ?? 'Pasirinkite'}
 							</Select.Trigger>
@@ -260,10 +272,12 @@
 						<Input type="date" bind:value={dueDate} />
 					</div>
 					<div class="space-y-1.5">
-						<Label>Kategorija</Label>
+						<Label>Išlaidų rūšis</Label>
 						<Select.Root type="single" bind:value={categoryId}>
-							<Select.Trigger class="w-full">
-								{categories.find((c) => String(c.id) === categoryId)?.name ?? '–'}
+							<Select.Trigger class="w-full min-w-0">
+								<span class="truncate"
+									>{categories.find((c) => String(c.id) === categoryId)?.name ?? '–'}</span
+								>
 							</Select.Trigger>
 							<Select.Content>
 								<Select.Item value="" label="–">–</Select.Item>

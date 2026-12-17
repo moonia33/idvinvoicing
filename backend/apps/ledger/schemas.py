@@ -1,19 +1,25 @@
 from datetime import date
 from decimal import Decimal
 
-from ninja import Schema
+from ninja import Field, Schema
 
 from apps.ledger.models import Category, LedgerEntry
 
 
 class CategoryIn(Schema):
     kind: Category.Kind
-    name: str
+    name: str = Field(min_length=1, max_length=100)
     is_deductible: bool = True
+    position: int | None = Field(default=None, ge=0)
 
 
-class CategoryOut(CategoryIn):
+class CategoryOut(Schema):
     id: int
+    kind: Category.Kind
+    name: str
+    is_deductible: bool
+    position: int
+    tax_kind: str
 
 
 class EntryIn(Schema):
@@ -63,6 +69,7 @@ class JournalRowOut(Schema):
     amount: Decimal
     deductible: bool
     source: str
+    category: str = ""
 
 
 class JournalOut(Schema):

@@ -1,11 +1,13 @@
 from decimal import Decimal
 
+from django.db.models import Max
 from django.shortcuts import get_object_or_404
 from ninja import Router, Status
 from ninja.errors import HttpError
 
 from apps.invoicing.institutions import tax_institution
 from apps.invoicing.models import Counterparty
+from apps.ledger.expense_types import default_expense_type
 from apps.ledger.models import Category, LedgerEntry
 from apps.ledger.schemas import (
     CategoryIn,
@@ -42,11 +44,16 @@ def list_categories(request, kind: str | None = None):
 
 @router.post("/ledger/categories", response={201: CategoryOut})
 def create_category(request, data: CategoryIn):
+    tenant = current_tenant(request)
+    position = data.position
+    if position is None:
+        last = Category.objects.filter(tenant=tenant, kind=data.kind).aggregate(m=Max("position"))
+        position = (last["m"] or 0) + 1
     cat, created = Category.objects.get_or_create(
-        tenant=current_tenant(request),
+        tenant=tenant,
         kind=data.kind,
         name=data.name,
-        defaults={"is_deductible": data.is_deductible},
+        defaults={"is_deductible": data.is_deductible, "position": position},
     )
     return Status(201 if created else 200, cat)
 
@@ -55,7 +62,8 @@ def create_category(request, data: CategoryIn):
 def update_category(request, category_id: int, data: CategoryIn):
     cat = get_category(current_tenant(request), category_id)
     for key, value in data.model_dump().items():
-        setattr(cat, key, value)
+        if value is not None:
+            setattr(cat, key, value)
     cat.save()
     return cat
 
@@ -85,6 +93,8 @@ def _entry_defaults(tenant, data: EntryIn, exclude_id: int | None = None) -> dic
     values["contact"] = contact
     if contact is not None:
         values["counterparty"] = contact.name[:200]
+    if values["category"] is None and values["kind"] == LedgerEntry.Kind.EXPENSE:
+        values["category"] = default_expense_type(tenant, values["tax_kind"], contact)
     if values["tax_kind"]:
         if values["kind"] != LedgerEntry.Kind.EXPENSE:
             raise HttpError(400, "Mokesčio įmoka gali būti tik išlaida")
