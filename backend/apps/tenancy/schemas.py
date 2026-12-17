@@ -2,16 +2,17 @@ from datetime import date
 
 from ninja import Field, Schema
 
+from apps.core.schema_types import EMAIL_MAX
 from apps.tenancy.models import SellerProfile
 
 
 class OtpRequestIn(Schema):
-    email: str
+    email: str = Field(max_length=EMAIL_MAX)
 
 
 class OtpVerifyIn(Schema):
-    email: str
-    code: str
+    email: str = Field(max_length=EMAIL_MAX)
+    code: str = Field(max_length=20)
 
 
 class MemberOut(Schema):
@@ -23,12 +24,12 @@ class MemberOut(Schema):
 
 
 class MemberIn(Schema):
-    email: str
-    role: str = "member"
+    email: str = Field(max_length=EMAIL_MAX)
+    role: str = Field("member", max_length=20)
 
 
 class MemberRoleIn(Schema):
-    role: str
+    role: str = Field(max_length=20)
 
 
 class TenantOut(Schema):
@@ -46,7 +47,7 @@ class MeOut(Schema):
 
 
 class TenantIn(Schema):
-    name: str
+    name: str = Field(min_length=1, max_length=200)
 
 
 class TenantSwitchIn(Schema):
@@ -54,18 +55,18 @@ class TenantSwitchIn(Schema):
 
 
 class ProfileIn(Schema):
-    seller_name: str
+    seller_name: str = Field(max_length=200)
     iv_certificate_no: str = Field("", max_length=50)
     evrk_code: str = Field("", max_length=10)
     evrk_name: str = Field("", max_length=300)
-    personal_code: str = ""
-    vat_code: str = ""
-    address: str = ""
-    bank_name: str = ""
-    iban: str = ""
-    email: str = ""
-    phone: str = ""
-    invoice_series: str = "SF"
+    personal_code: str = Field("", max_length=20)
+    vat_code: str = Field("", max_length=20)
+    address: str = Field("", max_length=300)
+    bank_name: str = Field("", max_length=100)
+    iban: str = Field("", max_length=34)
+    email: str = Field("", max_length=EMAIL_MAX)
+    phone: str = Field("", max_length=30)
+    invoice_series: str = Field("SF", max_length=10)
     accounting_basis: SellerProfile.AccountingBasis = SellerProfile.AccountingBasis.CASH
     deductions_method: SellerProfile.DeductionsMethod = SellerProfile.DeductionsMethod.PCT30
     insured_elsewhere: bool = False

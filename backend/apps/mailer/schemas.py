@@ -1,17 +1,18 @@
-from ninja import Schema
+from ninja import Field, Schema
 
+from apps.core.schema_types import EMAIL_MAX
 from apps.mailer.models import EmailOutbox
 
 
 class SmtpIn(Schema):
-    host: str = ""
-    port: int = 587
-    username: str = ""
-    password: str = ""
+    host: str = Field("", max_length=200)
+    port: int = Field(587, ge=1, le=65535)
+    username: str = Field("", max_length=200)
+    password: str = Field("", max_length=200)
     use_tls: bool = True
     use_ssl: bool = False
-    from_email: str = ""
-    from_name: str = ""
+    from_email: str = Field("", max_length=EMAIL_MAX)
+    from_name: str = Field("", max_length=200)
 
 
 class SmtpOut(Schema):
