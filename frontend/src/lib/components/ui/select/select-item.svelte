@@ -31,7 +31,7 @@
 				<CheckIcon class="pointer-events-none" />
 			{/if}
 		</span>
-		<span class="flex min-w-0 flex-1 gap-2 break-words">
+		<span class="flex min-w-0 flex-1 gap-2 wrap-anywhere">
 			{#if childrenProp}
 				{@render childrenProp({ selected, highlighted })}
 			{:else}
