@@ -80,3 +80,12 @@ def test_smtp_password_must_fit_encrypted_column(api_client, tenant, password, s
     assert resp.status_code == status
     if status == 422:
         assert resp.json()["detail"] == "Slaptažodis: per ilgas (daugiausia 79 simb.)"
+
+
+def test_duplicate_expense_type_returns_existing_not_500(api_client, tenant):
+    body = {"kind": "expense", "name": "Mano rūšis", "is_deductible": True}
+    first = _post(api_client, "/api/v1/ledger/categories", body)
+    second = _post(api_client, "/api/v1/ledger/categories", body)
+    assert first.status_code == 201
+    assert second.status_code == 200
+    assert second.json()["id"] == first.json()["id"]
