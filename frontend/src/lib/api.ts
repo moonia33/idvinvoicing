@@ -39,6 +39,7 @@ export async function api<T = unknown>(
 		try {
 			const data = await resp.json();
 			if (typeof data.detail === 'string') detail = data.detail;
+			else if (Array.isArray(data.detail) && data.detail[0]?.msg) detail = data.detail[0].msg;
 		} catch {
 			// ignore
 		}

@@ -29,6 +29,7 @@
 
 	let invoice = $state<Invoice | null>(null);
 	let error = $state('');
+	let dialogError = $state('');
 
 	let payOpen = $state(false);
 	let payEditId = $state<number | null>(null);
@@ -61,6 +62,7 @@
 			notes: invoice.notes,
 			lines: invoice.lines.map((l) => ({ ...l }))
 		};
+		dialogError = '';
 		editOpen = true;
 	}
 
@@ -80,7 +82,7 @@
 			invoice = await api<Invoice>(`/invoices/${id}`, { method: 'PUT', body });
 			editOpen = false;
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Klaida';
+			dialogError = err instanceof Error ? err.message : 'Klaida';
 		}
 	}
 
@@ -101,6 +103,7 @@
 				Math.max(Number(invoice?.total ?? 0) - Number(invoice?.paid_total ?? 0), 0).toFixed(2)
 			);
 		}
+		dialogError = '';
 		payOpen = true;
 	}
 
@@ -163,7 +166,7 @@
 			payOpen = false;
 			await load();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Klaida';
+			dialogError = err instanceof Error ? err.message : 'Klaida';
 		}
 	}
 
@@ -173,6 +176,7 @@
 			subject: `Sąskaita faktūra ${invoice?.full_number ?? ''}`,
 			body: ''
 		};
+		dialogError = '';
 		sendOpen = true;
 	}
 
@@ -186,7 +190,7 @@
 			sendOpen = false;
 			actionMsg = 'Sąskaita įtraukta į siuntimo eilę.';
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Klaida';
+			dialogError = err instanceof Error ? err.message : 'Klaida';
 		}
 	}
 </script>
@@ -421,6 +425,7 @@
 			<div class="space-y-1.5">
 				<Label>Pastabos</Label><Textarea bind:value={editForm.notes} rows={2} />
 			</div>
+			{#if dialogError}<p class="text-sm text-destructive">{dialogError}</p>{/if}
 			<Dialog.Footer><Button type="submit">Išsaugoti pakeitimus</Button></Dialog.Footer>
 		</form>
 	</Dialog.Content>
@@ -482,6 +487,7 @@
 				</div>
 			{/if}
 			<div class="space-y-1.5"><Label>Pastaba</Label><Input bind:value={payForm.note} /></div>
+			{#if dialogError}<p class="text-sm text-destructive">{dialogError}</p>{/if}
 			<Dialog.Footer><Button type="submit">Išsaugoti</Button></Dialog.Footer>
 		</form>
 	</Dialog.Content>
@@ -506,6 +512,7 @@
 					placeholder="Laba diena, siunčiame sąskaitą faktūrą."
 				/>
 			</div>
+			{#if dialogError}<p class="text-sm text-destructive">{dialogError}</p>{/if}
 			<Dialog.Footer><Button type="submit"><Send class="size-4" /> Siųsti</Button></Dialog.Footer>
 		</form>
 	</Dialog.Content>

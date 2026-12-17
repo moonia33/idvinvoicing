@@ -11,6 +11,7 @@ from apps.purchases.api import router as purchases_router
 from apps.reports.api import router as reports_router
 from apps.taxes.api import router as taxes_router
 from apps.tenancy.api import router as tenancy_router
+from config.errors import register_error_handlers
 
 READ_ONLY_ROLES = {"accountant"}
 READ_ONLY_ALLOWED = ("/api/v1/tenants/switch",)
@@ -38,6 +39,7 @@ api = NinjaAPI(
     docs_url="/docs" if settings.DEBUG else None,
     openapi_url="/openapi.json" if settings.DEBUG else None,
 )
+register_error_handlers(api)
 
 api.add_router("", tenancy_router)
 api.add_router("", invoicing_router)

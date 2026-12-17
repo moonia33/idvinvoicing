@@ -24,6 +24,7 @@
 	let purchase = $state<Purchase | null>(null);
 	let categories = $state<Category[]>([]);
 	let error = $state('');
+	let dialogError = $state('');
 
 	let payOpen = $state(false);
 	let payForm = $state({
@@ -71,6 +72,7 @@
 				exchange_rate: purchase?.exchange_rate ?? '1'
 			};
 		}
+		dialogError = '';
 		payOpen = true;
 	}
 
@@ -102,6 +104,7 @@
 			category_id: purchase.category_id ? String(purchase.category_id) : '',
 			lines: purchase.lines.map((l) => ({ ...l }))
 		};
+		dialogError = '';
 		editOpen = true;
 	}
 
@@ -127,7 +130,7 @@
 			});
 			editOpen = false;
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Klaida';
+			dialogError = err instanceof Error ? err.message : 'Klaida';
 		}
 	}
 
@@ -152,7 +155,7 @@
 			payOpen = false;
 			await load();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Klaida';
+			dialogError = err instanceof Error ? err.message : 'Klaida';
 		}
 	}
 
@@ -412,6 +415,7 @@
 				</div>
 			{/if}
 			<div class="space-y-1.5"><Label>Pastaba</Label><Input bind:value={payForm.note} /></div>
+			{#if dialogError}<p class="text-sm text-destructive">{dialogError}</p>{/if}
 			<Dialog.Footer><Button type="submit">Išsaugoti</Button></Dialog.Footer>
 		</form>
 	</Dialog.Content>
@@ -496,6 +500,7 @@
 				>
 			</div>
 			<div class="space-y-1.5"><Label>Pastabos</Label><Input bind:value={editForm.notes} /></div>
+			{#if dialogError}<p class="text-sm text-destructive">{dialogError}</p>{/if}
 			<Dialog.Footer><Button type="submit">Išsaugoti pakeitimus</Button></Dialog.Footer>
 		</form>
 	</Dialog.Content>
