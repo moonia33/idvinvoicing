@@ -180,7 +180,7 @@
 </div>
 
 {#if journal}
-	<div class="mb-4 grid gap-3 sm:grid-cols-4">
+	<div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
 		<Card.Root
 			><Card.Content class="pt-4"
 				><div class="text-xs text-muted-foreground">Pajamos</div>

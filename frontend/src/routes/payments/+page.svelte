@@ -92,7 +92,7 @@
 	</div>
 </div>
 
-<div class="mb-4 grid gap-3 sm:grid-cols-3">
+<div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
 	<Card.Root>
 		<Card.Content class="pt-5">
 			<div class="text-sm text-muted-foreground">Gauta</div>

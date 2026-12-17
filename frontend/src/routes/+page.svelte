@@ -27,7 +27,7 @@
 
 <h1 class="mb-6 text-2xl font-semibold">Suvestinė</h1>
 
-<div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
 	<Card.Root>
 		<Card.Header class="pb-2"><Card.Description>Pajamos (šie metai)</Card.Description></Card.Header>
 		<Card.Content class="text-2xl font-semibold">{fmtEur(taxes?.income_total ?? 0)}</Card.Content>
@@ -50,7 +50,7 @@
 	</Card.Root>
 </div>
 
-<div class="mt-6 grid gap-4 lg:grid-cols-2">
+<div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
 	<Card.Root>
 		<Card.Header><Card.Title>Neapmokėtos sąskaitos</Card.Title></Card.Header>
 		<Card.Content>

@@ -183,7 +183,7 @@
 <form onsubmit={save}>
 	<Card.Root class="mx-auto max-w-3xl">
 		<Card.Content class="space-y-5 pt-6">
-			<div class="grid gap-4 sm:grid-cols-2">
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>Tiekėjas *</Label>
 					<div class="flex gap-2">
@@ -239,7 +239,7 @@
 				</div>
 			</div>
 
-			<div class="grid gap-4 sm:grid-cols-2">
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
 					<div class="space-y-1.5">
 						<Label>Valiuta</Label>
@@ -378,7 +378,7 @@
 			</div>
 
 			{#if paidNow}
-				<div class="grid gap-4 rounded-md border border-dashed p-3 sm:grid-cols-3">
+				<div class="grid grid-cols-1 gap-4 rounded-md border border-dashed p-3 sm:grid-cols-3">
 					<div class="space-y-1.5">
 						<Label>Mokėjimo būdas</Label>
 						<Select.Root type="single" bind:value={paidMethod}>

@@ -215,7 +215,7 @@
 
 <h1 class="mb-6 text-2xl font-semibold">Nustatymai</h1>
 
-<div class="grid gap-6 lg:grid-cols-2">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 	<Card.Root>
 		<Card.Header
 			><Card.Title>Veiklos profilis</Card.Title><Card.Description

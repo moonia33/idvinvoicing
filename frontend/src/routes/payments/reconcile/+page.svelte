@@ -148,7 +148,9 @@
 		{#each transfers as t (t.id)}
 			{@const s = suggestions[t.id]}
 			<Card.Root class={cn(busy === t.id && 'opacity-60')}>
-				<Card.Content class="grid gap-4 pt-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+				<Card.Content
+					class="grid grid-cols-1 gap-4 pt-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+				>
 					<div class="min-w-0 space-y-1">
 						<div class="flex items-baseline justify-between gap-3">
 							<a
@@ -197,7 +199,7 @@
 
 						{#if forms[t.id]?.open}
 							{@const f = forms[t.id]}
-							<div class="grid gap-2 rounded-md border bg-muted/40 p-3 sm:grid-cols-2">
+							<div class="grid grid-cols-1 gap-2 rounded-md border bg-muted/40 p-3 sm:grid-cols-2">
 								<Input placeholder="Aprašymas" bind:value={f.description} maxlength={300} />
 								{#if f.kind === 'expense'}
 									<Select.Root

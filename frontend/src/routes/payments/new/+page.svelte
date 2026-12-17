@@ -179,7 +179,7 @@
 				{/each}
 			</div>
 
-			<div class="grid gap-4 sm:grid-cols-4">
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
 				<div class="space-y-1.5">
 					<Label for="amount">Suma *</Label>
 					<Input
@@ -228,7 +228,7 @@
 				</div>
 			</div>
 
-			<div class="grid gap-4 sm:grid-cols-2">
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label>{direction === 'in' ? 'Mokėtojas (klientas)' : 'Gavėjas (tiekėjas)'}</Label>
 					<Select.Root type="single" value={counterpartyId} onValueChange={pickCounterparty}>

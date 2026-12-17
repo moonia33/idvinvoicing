@@ -239,7 +239,7 @@
 	{#if actionMsg}<p class="mb-4 text-sm text-green-600">{actionMsg}</p>{/if}
 	{#if error}<p class="mb-4 text-sm text-destructive">{error}</p>{/if}
 
-	<div class="grid gap-4 lg:grid-cols-3">
+	<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
 		<Card.Root class="lg:col-span-2">
 			<Card.Header><Card.Title>Sąskaita</Card.Title></Card.Header>
 			<Card.Content>
