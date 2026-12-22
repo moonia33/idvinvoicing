@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { api } from '#lib/api';
-	import type { Invoice, PaymentDocType, PaymentMethod } from '#lib/types';
+	import type { Invoice, PaymentDocType, PaymentMethod, Profile } from '#lib/types';
 	import { fmtEur, fmtDate, STATUS_LABELS, PAYMENT_METHODS, DOC_TYPE_LABELS } from '#lib/format';
 	import { Button } from '#lib/components/ui/button';
 	import { Badge } from '#lib/components/ui/badge';
@@ -114,7 +115,8 @@
 	}
 
 	let sendOpen = $state(false);
-	let sendForm = $state({ to: '', subject: '', body: '' });
+	let sendForm = $state({ to: '', cc: '', subject: '', body: '', attach_certificate: false });
+	let certificateName = $state('');
 	let actionMsg = $state('');
 
 	const id = $derived(page.params.id);
@@ -170,14 +172,21 @@
 		}
 	}
 
-	function openSend() {
+	async function openSend() {
 		sendForm = {
 			to: invoice?.client.email ?? '',
+			cc: '',
 			subject: `Sąskaita faktūra ${invoice?.full_number ?? ''}`,
-			body: ''
+			body: '',
+			attach_certificate: false
 		};
 		dialogError = '';
 		sendOpen = true;
+		try {
+			certificateName = (await api<Profile>('/profile')).iv_certificate_pdf_name ?? '';
+		} catch {
+			certificateName = '';
+		}
 	}
 
 	async function send(e: SubmitEvent) {
@@ -185,7 +194,13 @@
 		try {
 			await api(`/invoices/${id}/send`, {
 				method: 'POST',
-				body: { to: sendForm.to || null, subject: sendForm.subject || null, body: sendForm.body }
+				body: {
+					to: sendForm.to || null,
+					cc: sendForm.cc,
+					subject: sendForm.subject || null,
+					body: sendForm.body,
+					attach_certificate: certificateName ? sendForm.attach_certificate : false
+				}
 			});
 			sendOpen = false;
 			actionMsg = 'Sąskaita įtraukta į siuntimo eilę.';
@@ -504,6 +519,15 @@
 					placeholder={invoice?.client.email || 'el. paštas'}
 				/>
 			</div>
+			<div class="space-y-1.5">
+				<Label for="send-cc">Papildomas gavėjas (kopija)</Label><Input
+					id="send-cc"
+					bind:value={sendForm.cc}
+					maxlength={1000}
+					placeholder="pvz. buhaltere@pastas.lt"
+				/>
+				<p class="text-xs text-muted-foreground">Kelis adresus atskirkite kableliu</p>
+			</div>
 			<div class="space-y-1.5"><Label>Tema</Label><Input bind:value={sendForm.subject} /></div>
 			<div class="space-y-1.5">
 				<Label>Tekstas</Label><Textarea
@@ -511,6 +535,22 @@
 					rows={4}
 					placeholder="Laba diena, siunčiame sąskaitą faktūrą."
 				/>
+			</div>
+			<div class="space-y-1">
+				<label class="flex items-center gap-2 text-sm" class:opacity-60={!certificateName}>
+					<input
+						type="checkbox"
+						bind:checked={sendForm.attach_certificate}
+						disabled={!certificateName}
+					/> Pridėti veiklos pažymą (PDF)
+				</label>
+				{#if !certificateName}
+					<p class="text-xs text-muted-foreground">
+						Pažyma neįkelta. Įkelkite ją <a href={resolve('/settings')} class="underline"
+							>nustatymuose</a
+						>.
+					</p>
+				{/if}
 			</div>
 			{#if dialogError}<p class="text-sm text-destructive">{dialogError}</p>{/if}
 			<Dialog.Footer><Button type="submit"><Send class="size-4" /> Siųsti</Button></Dialog.Footer>

@@ -114,6 +114,8 @@ class SendIn(Schema):
     to: str | None = Field(None, max_length=EMAIL_MAX)
     subject: str | None = Field(None, max_length=300)
     body: str = ""
+    cc: str = Field("", max_length=1000)
+    attach_certificate: bool = False
 
 
 class RecurringIn(Schema):

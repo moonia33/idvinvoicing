@@ -79,3 +79,4 @@ class ProfileIn(Schema):
 
 class ProfileOut(ProfileIn):
     logo: str = ""
+    iv_certificate_pdf_name: str = ""

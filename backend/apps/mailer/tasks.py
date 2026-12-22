@@ -61,6 +61,7 @@ def process_outbox() -> dict:
                 body=msg.body,
                 from_email=_sender(from_name, from_email),
                 to=[msg.to_email],
+                cc=[a for a in msg.cc.split(",") if a],
                 reply_to=reply_to,
                 connection=conn,
             )
@@ -68,6 +69,12 @@ def process_outbox() -> dict:
                 email.attach(
                     msg.attachment_name or "document.pdf",
                     bytes(msg.attachment),
+                    "application/pdf",
+                )
+            if msg.extra_attachment:
+                email.attach(
+                    msg.extra_attachment_name or "pazyma.pdf",
+                    bytes(msg.extra_attachment),
                     "application/pdf",
                 )
             email.send(fail_silently=False)

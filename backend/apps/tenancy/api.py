@@ -3,6 +3,7 @@ from io import BytesIO
 
 from django.contrib.auth import login, logout
 from django.db import transaction
+from django.http import HttpResponse
 from django.middleware.csrf import get_token
 from ninja import File, Router, Status
 from ninja.errors import HttpError
@@ -267,4 +268,50 @@ def delete_logo(request):
         raise HttpError(404, "Profilis nesukurtas") from None
     profile.logo = ""
     profile.save(update_fields=["logo"])
+    return profile
+
+
+MAX_CERTIFICATE_BYTES = 5 * 1024 * 1024
+
+
+@router.post("/profile/certificate", response=ProfileOut)
+def upload_certificate(request, file: UploadedFile = File(...)):  # noqa: B008
+    tenant = require_owner(request)
+    data = file.read(MAX_CERTIFICATE_BYTES + 1)
+    if len(data) > MAX_CERTIFICATE_BYTES:
+        raise HttpError(400, "Failas per didelis (maks. 5 MB)")
+    if not data.startswith(b"%PDF-"):
+        raise HttpError(400, "Pažyma turi būti PDF failas")
+    profile, _ = SellerProfile.objects.get_or_create(
+        tenant=tenant, defaults={"seller_name": tenant.name}
+    )
+    name = (file.name or "").rsplit("/", 1)[-1].rsplit("\\", 1)[-1][:200]
+    if not name.lower().endswith(".pdf"):
+        name = "iv-pazyma.pdf"
+    profile.iv_certificate_pdf = data
+    profile.iv_certificate_pdf_name = name
+    profile.save(update_fields=["iv_certificate_pdf", "iv_certificate_pdf_name"])
+    return profile
+
+
+@router.get("/profile/certificate", response={200: None})
+def download_certificate(request):
+    profile = SellerProfile.objects.filter(tenant=current_tenant(request)).first()
+    if profile is None or not profile.iv_certificate_pdf:
+        raise HttpError(404, "Pažyma neįkelta")
+    response = HttpResponse(bytes(profile.iv_certificate_pdf), content_type="application/pdf")
+    response["Content-Disposition"] = "inline; filename=iv-pazyma.pdf"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@router.delete("/profile/certificate", response=ProfileOut)
+def delete_certificate(request):
+    tenant = require_owner(request)
+    profile = SellerProfile.objects.filter(tenant=tenant).first()
+    if profile is None:
+        raise HttpError(404, "Profilis nesukurtas")
+    profile.iv_certificate_pdf = None
+    profile.iv_certificate_pdf_name = ""
+    profile.save(update_fields=["iv_certificate_pdf", "iv_certificate_pdf_name"])
     return profile
