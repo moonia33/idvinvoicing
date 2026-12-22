@@ -106,7 +106,8 @@
 		const fd = new FormData();
 		fd.append('file', file);
 		try {
-			profile = await api<Profile>('/profile/certificate', { method: 'POST', body: fd });
+			const saved = await api<Profile>('/profile/certificate', { method: 'POST', body: fd });
+			profile.iv_certificate_pdf_name = saved.iv_certificate_pdf_name;
 			certificateMsg = 'Pažyma įkelta.';
 		} catch (err) {
 			certificateMsg = err instanceof Error ? err.message : 'Klaida įkeliant pažymą';
@@ -117,7 +118,8 @@
 	async function removeCertificate() {
 		if (!confirm('Pašalinti veiklos pažymą?')) return;
 		try {
-			profile = await api<Profile>('/profile/certificate', { method: 'DELETE' });
+			await api<Profile>('/profile/certificate', { method: 'DELETE' });
+			profile.iv_certificate_pdf_name = '';
 			certificateMsg = 'Pažyma pašalinta.';
 		} catch (err) {
 			certificateMsg = err instanceof Error ? err.message : 'Klaida';
