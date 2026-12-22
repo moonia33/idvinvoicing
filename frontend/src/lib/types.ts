@@ -44,6 +44,7 @@ export interface Profile {
 	activity_start: string | null;
 	auto_invoice_mode: 'off' | 'draft' | 'issue';
 	logo?: string;
+	iv_certificate_pdf_name?: string;
 }
 
 export interface Contact {

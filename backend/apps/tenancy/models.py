@@ -101,6 +101,10 @@ class SellerProfile(models.Model):
         blank=True,
         help_text="Rodomas sąskaitose ir programėlėje",
     )
+    iv_certificate_pdf = models.BinaryField("IV pažyma (PDF)", null=True, blank=True)
+    iv_certificate_pdf_name = models.CharField(
+        "IV pažymos failo pavadinimas", max_length=200, blank=True
+    )
 
     def __str__(self):
         return f"{self.seller_name} ({self.tenant})"

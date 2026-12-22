@@ -36,10 +36,13 @@ class EmailOutbox(models.Model):
         related_name="emails",
     )
     to_email = models.EmailField()
+    cc = models.TextField("Kopija (kableliais)", blank=True)
     subject = models.CharField(max_length=300)
     body = models.TextField(blank=True)
     attachment_name = models.CharField(max_length=200, blank=True)
     attachment = models.BinaryField(null=True, blank=True)
+    extra_attachment_name = models.CharField(max_length=200, blank=True)
+    extra_attachment = models.BinaryField(null=True, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     attempts = models.PositiveIntegerField(default=0)
     error = models.TextField(blank=True)

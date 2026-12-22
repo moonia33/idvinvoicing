@@ -49,6 +49,7 @@
 	let profileMsg = $state('');
 	let smtpMsg = $state('');
 	let logoMsg = $state('');
+	let certificateMsg = $state('');
 	let seriesList = $state<InvoiceSeries[]>([]);
 	let newSeries = $state('');
 	let seriesMsg = $state('');
@@ -96,6 +97,31 @@
 			logoMsg = err instanceof Error ? err.message : 'Klaida įkeliant logotipą';
 		}
 		input.value = '';
+	}
+
+	async function uploadCertificate(e: Event) {
+		const input = e.target as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+		const fd = new FormData();
+		fd.append('file', file);
+		try {
+			profile = await api<Profile>('/profile/certificate', { method: 'POST', body: fd });
+			certificateMsg = 'Pažyma įkelta.';
+		} catch (err) {
+			certificateMsg = err instanceof Error ? err.message : 'Klaida įkeliant pažymą';
+		}
+		input.value = '';
+	}
+
+	async function removeCertificate() {
+		if (!confirm('Pašalinti veiklos pažymą?')) return;
+		try {
+			profile = await api<Profile>('/profile/certificate', { method: 'DELETE' });
+			certificateMsg = 'Pažyma pašalinta.';
+		} catch (err) {
+			certificateMsg = err instanceof Error ? err.message : 'Klaida';
+		}
 	}
 
 	async function removeLogo() {
@@ -254,6 +280,42 @@
 						PNG/JPG iki 3 MB – rodomas sąskaitų PDF ir šoninėje juostoje
 					</p>
 					{#if logoMsg}<p class="text-sm text-muted-foreground">{logoMsg}</p>{/if}
+				</div>
+				<div class="space-y-1.5">
+					<Label>Veiklos pažyma (PDF)</Label>
+					<div class="flex flex-wrap items-center gap-3">
+						{#if profile.iv_certificate_pdf_name}
+							<Button
+								variant="link"
+								size="sm"
+								href="/api/v1/profile/certificate"
+								target="_blank"
+								class="h-auto min-w-0 justify-start p-0"
+								title={profile.iv_certificate_pdf_name}
+								><span class="truncate">{profile.iv_certificate_pdf_name}</span></Button
+							>
+							<Button type="button" variant="outline" size="sm" onclick={removeCertificate}
+								>Pašalinti</Button
+							>
+						{:else}
+							<span class="text-sm text-muted-foreground">Neįkelta</span>
+						{/if}
+						<label
+							class="cursor-pointer rounded-md border border-input bg-secondary px-3 py-1.5 text-sm font-medium hover:bg-secondary/80"
+						>
+							{profile.iv_certificate_pdf_name ? 'Pakeisti…' : 'Įkelti…'}
+							<input
+								type="file"
+								accept="application/pdf,.pdf"
+								class="hidden"
+								onchange={uploadCertificate}
+							/>
+						</label>
+					</div>
+					<p class="text-xs text-muted-foreground">
+						PDF iki 5 MB – galima pridėti siunčiant sąskaitą el. paštu
+					</p>
+					{#if certificateMsg}<p class="text-sm text-muted-foreground">{certificateMsg}</p>{/if}
 				</div>
 				<div class="space-y-1.5">
 					<Label>Pavadinimas / vardas *</Label><Input bind:value={profile.seller_name} required />

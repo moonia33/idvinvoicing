@@ -483,6 +483,22 @@ def delete_payment(request, payment_id: int):
     return Status(204, None)
 
 
+def parse_email_list(raw: str) -> list[str]:
+    """„a@x.lt, b@y.lt; c@z.lt“ -> sąrašas; neteisingas adresas -> 400."""
+    emails: list[str] = []
+    for part in raw.replace(";", ",").split(","):
+        addr = part.strip()
+        if not addr:
+            continue
+        try:
+            validate_email(addr)
+        except ValidationError:
+            raise HttpError(400, f"Neteisingas el. pašto adresas: {addr}") from None
+        if addr.lower() not in (e.lower() for e in emails):
+            emails.append(addr)
+    return emails
+
+
 @router.post("/invoices/{invoice_id}/send", response={200: dict, 400: dict})
 def send_invoice(request, invoice_id: int, data: SendIn):
     from apps.mailer.services import queue_invoice_email  # lazy – circular
@@ -493,7 +509,19 @@ def send_invoice(request, invoice_id: int, data: SendIn):
     recipient = data.to or invoice.client.email
     if not recipient:
         return Status(400, {"detail": "Nėra gavėjo el. pašto"})
-    outbox = queue_invoice_email(invoice, recipient, data.subject, data.body)
+    cc = parse_email_list(data.cc)
+    if data.attach_certificate:
+        profile = getattr(invoice.tenant, "profile", None)
+        if profile is None or not profile.iv_certificate_pdf:
+            raise HttpError(400, "Veiklos pažyma neįkelta (Nustatymai → Veiklos pažyma)")
+    outbox = queue_invoice_email(
+        invoice,
+        recipient,
+        data.subject,
+        data.body,
+        cc=cc,
+        attach_certificate=data.attach_certificate,
+    )
     return Status(200, {"detail": "Laiškas įtrauktas į eilę", "outbox_id": outbox.id})
 
 
