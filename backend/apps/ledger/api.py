@@ -42,7 +42,7 @@ def list_categories(request, kind: str | None = None):
     return qs
 
 
-@router.post("/ledger/categories", response={201: CategoryOut})
+@router.post("/ledger/categories", response={200: CategoryOut, 201: CategoryOut})
 def create_category(request, data: CategoryIn):
     tenant = current_tenant(request)
     position = data.position

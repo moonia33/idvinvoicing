@@ -58,6 +58,7 @@
 	});
 	let lines = $state<Line[]>([emptyLine()]);
 	let error = $state('');
+	let dialogError = $state('');
 	let saving = $state(false);
 
 	let supplierDialog = $state(false);
@@ -89,11 +90,16 @@
 
 	async function createSupplier(e: SubmitEvent) {
 		e.preventDefault();
-		const s = await api<Contact>('/suppliers', { method: 'POST', body: supplierForm });
-		suppliers = [...suppliers, s];
-		supplierId = String(s.id);
-		supplierDialog = false;
-		supplierForm = { name: '', code: '', vat_code: '', email: '', address: '' };
+		dialogError = '';
+		try {
+			const s = await api<Contact>('/suppliers', { method: 'POST', body: supplierForm });
+			suppliers = [...suppliers, s];
+			supplierId = String(s.id);
+			supplierDialog = false;
+			supplierForm = { name: '', code: '', vat_code: '', email: '', address: '' };
+		} catch (err) {
+			dialogError = err instanceof Error ? err.message : 'Klaida';
+		}
 	}
 
 	function pickService(i: number, serviceId: string | undefined) {
@@ -119,23 +125,29 @@
 	function openServiceDialog(i: number) {
 		serviceLineIdx = i;
 		serviceForm = { name: '', code: '', unit: 'vnt.', unit_price: '' };
+		dialogError = '';
 		serviceDialog = true;
 	}
 
 	async function createService(e: SubmitEvent) {
 		e.preventDefault();
-		const s = await api<Service>('/services', {
-			method: 'POST',
-			body: {
-				...serviceForm,
-				is_sale: false,
-				is_purchase: true,
-				category_id: categoryId ? Number(categoryId) : null
-			}
-		});
-		services = [...services, s];
-		pickService(serviceLineIdx, String(s.id));
-		serviceDialog = false;
+		dialogError = '';
+		try {
+			const s = await api<Service>('/services', {
+				method: 'POST',
+				body: {
+					...serviceForm,
+					is_sale: false,
+					is_purchase: true,
+					category_id: categoryId ? Number(categoryId) : null
+				}
+			});
+			services = [...services, s];
+			pickService(serviceLineIdx, String(s.id));
+			serviceDialog = false;
+		} catch (err) {
+			dialogError = err instanceof Error ? err.message : 'Klaida';
+		}
 	}
 
 	async function save(e: SubmitEvent) {
@@ -206,7 +218,7 @@
 							variant="outline"
 							size="icon"
 							type="button"
-							onclick={() => (supplierDialog = true)}
+							onclick={() => ((dialogError = ''), (supplierDialog = true))}
 							title="Naujas tiekėjas"
 						>
 							<Plus class="size-4" />
@@ -449,6 +461,7 @@
 			<div class="space-y-1.5">
 				<Label>El. paštas</Label><Input type="email" bind:value={supplierForm.email} />
 			</div>
+			{#if dialogError}<p class="text-sm text-destructive">{dialogError}</p>{/if}
 			<Dialog.Footer><Button type="submit">Sukurti</Button></Dialog.Footer>
 		</form>
 	</Dialog.Content>
@@ -484,6 +497,7 @@
 					/>
 				</div>
 			</div>
+			{#if dialogError}<p class="text-sm text-destructive">{dialogError}</p>{/if}
 			<Dialog.Footer><Button type="submit">Sukurti</Button></Dialog.Footer>
 		</form>
 	</Dialog.Content>

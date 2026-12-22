@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from ninja import Field, Schema
 
+from apps.core.schema_types import Money, PositiveInt, Rate
 from apps.ledger.models import Category, LedgerEntry
 
 
@@ -10,7 +11,7 @@ class CategoryIn(Schema):
     kind: Category.Kind
     name: str = Field(min_length=1, max_length=100)
     is_deductible: bool = True
-    position: int | None = Field(default=None, ge=0)
+    position: PositiveInt | None = None
 
 
 class CategoryOut(Schema):
@@ -28,14 +29,14 @@ class EntryIn(Schema):
     document_date: date
     paid_date: date | None = None
     counterparty_id: int | None = None
-    counterparty: str = ""
-    description: str = ""
+    counterparty: str = Field("", max_length=200)
+    description: str = Field("", max_length=300)
     currency: LedgerEntry.Currency = LedgerEntry.Currency.EUR
-    amount_original: Decimal
-    exchange_rate: Decimal = Decimal("1")
+    amount_original: Money
+    exchange_rate: Rate = Decimal("1")
     deductible: bool = True
     tax_kind: LedgerEntry.TaxKind = LedgerEntry.TaxKind.NONE
-    tax_year: int | None = None
+    tax_year: PositiveInt | None = None
     confirm_duplicate: bool = False
 
 
